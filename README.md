@@ -4,9 +4,9 @@ Juego para celular que enseña, paso a paso, el proyecto **Controlador LED**: un
 
 ## Qué trae
 
-- **Simulador en una protoboard**: el viaje del color desde el celular hasta el LED. Con el modo "Probar el código del repo" se ve en qué parte se corta y cómo se arregla cada error.
-- **8 niveles** que recorren los archivos en orden: `boot.py`, `main.py` (pines y PWM, `convertir_color`, el ciclo, el servidor Microdot), `page.html`, `style.css` y `scripts.js`. Cada paso muestra las líneas reales, una explicación fácil, la frase técnica para el parcial y, en algunos casos, un simulador para tocar (PWM, hexadecimal, el `%` del ciclo, las rutas del servidor).
-- **Cazar bugs**: 9 rondas para encontrar la línea con el error y ver cómo se arregla.
+- **Simulador en una protoboard**: el viaje del color desde el celular hasta el LED, paso a paso con el código actual. Con "Versión original, con mis errores" se ve dónde se cortaba antes y cómo se arregló cada error.
+- **10 niveles** con el código actual: `boot.py`, `main.py` (pines y PWM, `convertir_color`, el ciclo, el servidor Microdot y `/update`, y **asyncio**: `ciclo()`, `main()` y `asyncio.run`), `index.html`, `style.css`, `script.js` y un último nivel con **el proceso completo**, del dedo al LED en 14 pasos. Cada paso muestra las líneas reales, una explicación fácil, la frase técnica para el parcial y, en algunos casos, un simulador para tocar (PWM, hexadecimal, el `%` del ciclo, las rutas del servidor y los turnos de asyncio).
+- **Aprender de mis errores**: 9 rondas con el código original para encontrar la línea con el error y ver cómo se arregló.
 - **Modo parcial**: 12 preguntas al azar con 25 segundos cada una, nota del 1 al 10.
 - **Defensa oral**: lo que puede preguntar el profe y una respuesta modelo.
 
@@ -22,4 +22,4 @@ Es un solo archivo, `index.html`, sin instalación. También se puede abrir dire
 
 ## Código que explica
 
-Repositorio original: [Francogamez001/Controlador_Led](https://github.com/Francogamez001/Controlador_Led). En el juego, la contraseña del WiFi de `boot.py` aparece tapada con asteriscos.
+Repositorio original: [Francogamez001/Controlador_Led](https://github.com/Francogamez001/Controlador_Led). Los niveles usan la versión actual y el modo de errores usa la original. En el juego, la contraseña del WiFi de `boot.py` aparece tapada con asteriscos.
