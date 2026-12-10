@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Misión Controlador LED</title>
+<meta name="claude:search" content="Juego educativo para celular que explica paso a paso un proyecto de ESP32 con MicroPython y una página web en HTML, CSS y JavaScript que controla un LED RGB. Tiene un mapa de niveles sobre una protoboard, un robot guía, simuladores de PWM, hexadecimal y módulo, un cazador de bugs, un examen con tiempo y tarjetas de defensa oral. Se parece a un juego de preguntas para aprender programación.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@400;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE juego de estudio: claro para un chico de 10 años, preciso para un parcial
+   IDEA una protoboard con cables de colores; cada nivel es una pieza enchufada en el camino del color
+   PICTURE el viaje del color: celular, página, JS, WiFi, ESP32 y LED, con Chispa, un robot ESP32 de guía
+   COLOUR blanco protoboard, amarillo cable dominante, azul placa ESP32, rojo riel y errores; el LED pone el RGB
+   TYPE Fredoka para títulos, Nunito para texto, JetBrains Mono para código
+   LAYOUT una columna de hasta 780px; en celular título, protoboard, controles, niveles */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121316);--ink:light-dark(#151a26,#eef0f4);--soft:light-dark(#545c70,#a9b0be);--card:light-dark(#f2f3f7,#1d1f25);--line:light-dark(#dde0e8,#30333c);--yel:#ffd23f;--yel2:light-dark(#fff3c4,#3a3218);--blu:light-dark(#1f3c88,#8fb0ff);--red:light-dark(#d42f26,#ff6b62);--redbg:light-dark(#fdebea,#3a1d1c);--grn:light-dark(#0b7a43,#4fd895);--grnbg:light-dark(#e6f6ee,#173126);--board:light-dark(#f3f1ea,#22242b);--hole:light-dark(#d6d2c6,#353841);--code:#1a1d26}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:Fredoka,Nunito,sans-serif;line-height:1.08;letter-spacing:-.01em;margin:0;text-wrap:balance}
+code,pre{font-family:"JetBrains Mono",ui-monospace,monospace}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+.band{padding:clamp(20px,4vw,40px) max(4vw,16px);max-width:820px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="chispa" viewBox="0 0 64 64">
+      <rect x="9" y="15" width="46" height="42" rx="7" fill="#1f3c88"/>
+      <rect x="9" y="15" width="46" height="6" rx="3" fill="#2d4fa8"/>
+      <g fill="#e8b84a"><circle cx="13" cy="27" r="1.9"/><circle cx="13" cy="34" r="1.9"/><circle cx="13" cy="41" r="1.9"/><circle cx="13" cy="48" r="1.9"/><circle cx="51" cy="27" r="1.9"/><circle cx="51" cy="34" r="1.9"/><circle cx="51" cy="41" r="1.9"/><circle cx="51" cy="48" r="1.9"/></g>
+      <rect x="16" y="5" width="32" height="13" rx="2.5" fill="#24346b"/>
+      <polyline points="20,15 20,9 25,9 25,15 30,15 30,9 35,9 35,15 40,15 40,9 44,9 44,15" fill="none" stroke="#e8b84a" stroke-width="1.6" stroke-linejoin="round"/>
+      <rect x="18" y="23" width="28" height="25" rx="3.5" fill="#d7dbe3" stroke="#9aa1ae"/>
+      <rect x="18" y="23" width="28" height="5" rx="2.5" fill="#eef0f4"/>
+      <circle cx="27" cy="34" r="3.2" fill="#14204a"/><circle cx="37" cy="34" r="3.2" fill="#14204a"/>
+      <circle cx="28.2" cy="32.8" r="1" fill="#fff"/><circle cx="38.2" cy="32.8" r="1" fill="#fff"/>
+      <path d="M27 40 Q32 44 37 40" fill="none" stroke="#14204a" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="49" cy="10" r="4.2" fill="currentColor" stroke="#00000033"/>
+      <circle cx="47.8" cy="8.8" r="1.2" fill="#ffffffaa"/>
+      <rect x="21" y="56" width="6" height="7" rx="1.5" fill="#e8b84a"/><rect x="37" y="56" width="6" height="7" rx="1.5" fill="#e8b84a"/>
+    </symbol>
+    <pattern id="holes" width="12" height="12" patternUnits="userSpaceOnUse"><rect x="4" y="4" width="4" height="4" rx="1" fill="var(--hole)"/></pattern>
+    <radialGradient id="glow"><stop offset="0" stop-color="currentColor" stop-opacity=".75"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
+  </defs>
+</svg>
+
+<!-- ============ MAPA ============ -->
+<section id="home" class="view">
+<style>
+.top{background:var(--yel);color:#151a26}
+.top .band{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-block:20px}
+.brand{display:flex;gap:12px;align-items:center}
+.brand svg{width:58px;height:58px;flex:none;color:#ff2b2b}
+.brand h1{font-size:clamp(28px,6vw,42px)}
+.brand p{margin:4px 0 0;font-weight:600;max-width:34em}
+.score{display:flex;align-items:baseline;gap:6px;background:#151a26;color:#ffd23f;padding:8px 14px;border-radius:999px;white-space:nowrap}
+.score b{font:600 22px Fredoka,sans-serif}
+.score span{color:#fff;font-size:14px}
+.sim{padding-top:20px}
+.modes{display:flex;gap:6px;background:var(--card);padding:5px;border-radius:14px;width:fit-content;max-width:100%;flex-wrap:wrap}
+.modes button{border:0;background:none;padding:10px 14px;border-radius:10px;font-weight:700;min-height:44px}
+.modes button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 0 var(--line),0 0 0 1px var(--line)}
+.board{margin:14px 0 0;max-width:600px}
+.board svg{display:block;width:100%;height:auto}
+.board text{font:700 11px Nunito,sans-serif;fill:var(--ink);text-anchor:middle}
+.ctrl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.pick{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px 6px 6px;font-size:14px;font-weight:700}
+.pick input{width:36px;height:36px;border:0;padding:0;background:none;border-radius:8px}
+.go{border:0;background:#151a26;color:#ffd23f;font-weight:800;padding:12px 18px;border-radius:12px;min-height:46px}
+:root[data-theme=dark] .go{background:var(--yel);color:#151a26}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .go{background:var(--yel);color:#151a26}}
+.status{margin-top:12px;border-radius:14px;padding:14px 16px;background:var(--card);border:1px solid var(--line)}
+.status.bad{background:var(--redbg);border-color:var(--red)}
+.status.good{background:var(--grnbg);border-color:var(--grn)}
+.status h3{font-size:20px;margin-bottom:4px}
+.status p{margin:4px 0}
+.status pre{margin:8px 0;background:var(--code);color:#e9ecf2;padding:10px 12px;border-radius:10px;font-size:13px;overflow-x:auto}
+.fixes{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.fixes span{font-size:13px;font-weight:800;border-radius:999px;padding:3px 10px;background:var(--bg);border:1px solid var(--line)}
+.fixes span.ok{background:var(--grn);color:#fff;border-color:var(--grn)}
+.small{font-size:14px;color:var(--soft)}
+.levels{display:grid;gap:10px;margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+.lv{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;min-height:64px;transition:transform .15s}
+.lv:hover{transform:translateY(-2px);border-color:var(--blu)}
+.lvn{width:38px;height:38px;border-radius:10px;background:var(--blu);color:#fff;display:grid;place-items:center;font:600 18px Fredoka,sans-serif}
+:root[data-theme=dark] .lvn{color:#121316}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .lvn{color:#121316}}
+.lv b{display:block;font-size:16px}
+.lv small{display:block;color:var(--soft);font-size:13px}
+.stars{color:#f2b705;font-size:18px;letter-spacing:1px;white-space:nowrap}
+.stars i{font-style:normal;color:var(--line)}
+.extra{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));margin-top:14px}
+.ex{border:0;border-radius:18px;padding:18px;text-align:left;min-height:110px;display:flex;flex-direction:column;gap:4px;color:#151a26}
+.ex b{font:600 21px Fredoka,sans-serif}
+.ex span{font-size:14px;font-weight:600}
+.ex.b1{background:#ff8a80}.ex.b2{background:#ffd23f}.ex.b3{background:#9ec5ff}
+.sec h2{font-size:26px}
+.foot{color:var(--soft);font-size:14px;border-top:1px solid var(--line)}
+</style>
+<header class="top"><div class="band">
+  <div class="brand"><svg aria-hidden="true"><use href="#chispa"/></svg><div><h1>Misión Controlador LED</h1><p>El proyecto ESP32 + página web, explicado paso a paso por Chispa, tu robot guía.</p></div></div>
+  <div class="score" title="Estrellas ganadas en los niveles"><b id="totStars">0</b><span>de 24 estrellas</span></div>
+</div></header>
+
+<div class="band sim">
+  <div class="modes" role="group" aria-label="Modo del simulador">
+    <button id="mIdeal" aria-pressed="true">Cómo debería andar</button>
+    <button id="mRepo" aria-pressed="false">Probar el código del repo</button>
+  </div>
+  <figure class="board" aria-label="Protoboard con el viaje del color desde el celular hasta el LED">
+    <svg viewBox="0 0 360 236" id="boardSvg" role="img" aria-label="Camino: celular, página, JavaScript, WiFi, ESP32, LED">
+      <rect x="0" y="0" width="360" height="236" rx="14" fill="var(--board)"/>
+      <rect x="10" y="26" width="340" height="184" fill="url(#holes)"/>
+      <rect x="10" y="8" width="340" height="3" rx="1.5" fill="#e5382f"/><rect x="10" y="16" width="340" height="3" rx="1.5" fill="#2f6fe0"/>
+      <rect x="10" y="217" width="340" height="3" rx="1.5" fill="#e5382f"/><rect x="10" y="225" width="340" height="3" rx="1.5" fill="#2f6fe0"/>
+      <path id="wire" d="M48 72 H312 C352 72 352 166 312 166 H48" fill="none" stroke="#151a26" stroke-width="9" stroke-linecap="round" opacity=".18"/>
+      <path id="wireTop" d="M48 72 H312 C352 72 352 166 312 166 H48" fill="none" stroke="#ffd23f" stroke-width="5" stroke-linecap="round"/>
+      <g id="st0" transform="translate(48 72)">
+        <rect x="-16" y="-25" width="32" height="50" rx="7" fill="#151a26"/><rect x="-12" y="-19" width="24" height="36" rx="3" fill="#f7f8fb"/>
+        <circle id="ph1" cx="0" cy="-10" r="4" fill="#0000ff"/><circle id="ph2" cx="0" cy="0" r="4" fill="#ff0000"/><circle id="ph3" cx="0" cy="10" r="4" fill="#ffff00" stroke="#00000022"/>
+      </g>
+      <text x="48" y="112">Celular</text>
+      <g id="st1" transform="translate(140 72)">
+        <path d="M-17 -22 H9 L17 -14 V22 H-17 Z" fill="#f7f8fb" stroke="#e5592f" stroke-width="2.5" stroke-linejoin="round"/>
+        <text y="5" style="font:800 12px 'JetBrains Mono',monospace;fill:#e5592f">&lt;/&gt;</text>
+      </g>
+      <text x="140" y="112">page.html</text>
+      <g id="st2" transform="translate(228 72)">
+        <path d="M-17 -22 H9 L17 -14 V22 H-17 Z" fill="#f7df1e" stroke="#151a26" stroke-width="2.5" stroke-linejoin="round"/>
+        <text y="6" style="font:800 13px 'JetBrains Mono',monospace;fill:#151a26">JS</text>
+      </g>
+      <text x="228" y="112">scripts.js</text>
+      <g id="st3" transform="translate(312 120)">
+        <circle r="17" fill="#f7f8fb" stroke="#2f6fe0" stroke-width="2.5"/>
+        <path d="M-9 -1 Q0 -9 9 -1 M-5.5 3 Q0 -2 5.5 3" fill="none" stroke="#2f6fe0" stroke-width="2.4" stroke-linecap="round"/><circle cy="7" r="2.2" fill="#2f6fe0"/>
+      </g>
+      <text x="292" y="148" style="text-anchor:end">WiFi</text>
+      <g id="st4" transform="translate(196 166)"><use href="#chispa" x="-24" y="-26" width="48" height="48" style="color:#ff2b2b" id="chispaBoard"/></g>
+      <text x="196" y="208">ESP32 · main.py</text>
+      <g id="st5" transform="translate(70 166)">
+        <circle r="30" fill="url(#glow)" id="ledGlow" style="color:#0000ff"/>
+        <path d="M-11 4 V-6 A11 11 0 0 1 11 -6 V4 Z" id="ledBody" fill="#0000ff" stroke="#00000033"/>
+        <rect x="-13" y="3" width="26" height="5" rx="2" fill="#c9ccd4"/>
+        <g stroke="#9aa1ae" stroke-width="2"><line x1="-7" y1="8" x2="-7" y2="20"/><line x1="-2" y1="8" x2="-2" y2="22"/><line x1="3" y1="8" x2="3" y2="20"/><line x1="8" y1="8" x2="8" y2="18"/></g>
+      </g>
+      <text x="70" y="208">LED RGB</text>
+      <circle id="token" r="7" cx="48" cy="72" fill="#ff2b2b" stroke="#fff" stroke-width="2.5" opacity="0"/>
+    </svg>
+  </figure>
+  <div class="ctrl">
+    <label class="pick"><input type="color" id="c1" value="#0000ff" aria-label="Color 1 del ciclo">ciclo 1</label>
+    <label class="pick"><input type="color" id="c2" value="#ff0000" aria-label="Color 2 del ciclo">ciclo 2</label>
+    <label class="pick"><input type="color" id="c3" value="#ffff00" aria-label="Color 3 del ciclo">ciclo 3</label>
+    <button class="go" id="send">Mandar colores</button>
+  </div>
+  <div class="status" id="simStatus" aria-live="polite"></div>
+</div>
+
+<div class="band sec">
+  <h2>Niveles: el código paso a paso</h2>
+  <p class="small">Recorré los archivos en orden. Cada paso trae las líneas reales, la explicación fácil y la frase para el profe. Al final de cada nivel, 3 preguntas = 3 estrellas.</p>
+  <div id="levels" class="levels"></div>
+</div>
+
+<div class="band sec">
+  <h2>Modos extra para el parcial</h2>
+  <div class="extra">
+    <button class="ex b1" data-go="bugs"><b>Cazar bugs</b><span>Tocá la línea que tiene el error. 9 rondas.</span></button>
+    <button class="ex b2" data-go="exam"><b>Modo parcial</b><span>12 preguntas al azar, 25 segundos cada una.</span></button>
+    <button class="ex b3" data-go="oral"><b>Defensa oral</b><span>Lo que te pregunta el profe y cómo contestarlo.</span></button>
+  </div>
+</div>
+<div class="band foot">Código del repositorio Controlador_Led (boot.py, main.py, page.html, style.css, scripts.js). La contraseña del WiFi está tapada con asteriscos.</div>
+</section>
+
+<!-- ============ NIVEL ============ -->
+<section id="level" class="view" hidden>
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .in{max-width:820px;margin:0 auto;padding:10px max(4vw,16px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center}
+.back{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;font-weight:800;min-height:44px}
+.bar h2{font-size:clamp(18px,4.5vw,24px)}
+.prog{grid-column:1/-1;display:flex;gap:4px}
+.prog i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.prog i.on{background:var(--yel)}
+.code{margin:0;background:var(--code);border-radius:14px;overflow:hidden;color:#e9ecf2}
+.code figcaption{font:600 13px "JetBrains Mono",monospace;padding:8px 12px;background:#262a36;color:#ffd23f;display:flex;gap:8px;align-items:center}
+.code figcaption::before{content:"";width:9px;height:9px;border-radius:50%;background:#ff5f57;box-shadow:14px 0 #febc2e,28px 0 #28c840;margin-right:34px}
+.rows{overflow:auto;max-height:52vh;padding:6px 0}
+.ln{display:grid;grid-template-columns:3.2em max-content;align-items:baseline;width:100%;min-width:max-content;border:0;background:none;text-align:left;padding:1px 12px 1px 0;font:13.5px/1.6 "JetBrains Mono",monospace;color:#e9ecf2;border-left:4px solid transparent}
+.ln .no{color:#6d7487;text-align:right;padding-right:12px;user-select:none}
+.ln code{white-space:pre;tab-size:2;font:inherit}
+.ln.on{background:rgba(255,210,63,.16);border-left-color:#ffd23f}
+.ln.on .no{color:#ffd23f}
+button.ln{min-height:30px}
+button.ln:hover{background:rgba(255,255,255,.06)}
+button.ln.hit{background:rgba(79,216,149,.22);border-left-color:#4fd895}
+button.ln.miss{background:rgba(255,107,98,.22);border-left-color:#ff6b62}
+.hljs-keyword,.hljs-built_in,.hljs-literal,.hljs-meta .hljs-keyword{color:#ff8fc7}
+.hljs-string,.hljs-attr .hljs-string{color:#ffd96b}
+.hljs-number{color:#86e1ff}
+.hljs-comment{color:#8a91a5;font-style:italic}
+.hljs-title,.hljs-title.function_,.hljs-function .hljs-title{color:#8ff0a4}
+.hljs-attr,.hljs-attribute,.hljs-property{color:#ffb86b}
+.hljs-tag,.hljs-name,.hljs-selector-tag{color:#ff8fc7}
+.hljs-selector-class,.hljs-selector-id,.hljs-selector-pseudo{color:#8ff0a4}
+.hljs-variable,.hljs-params,.hljs-subst{color:#e9ecf2}
+.hljs-meta{color:#b6a0ff}
+.body{display:grid;gap:14px}
+.say{display:grid;grid-template-columns:54px minmax(0,1fr);gap:10px;align-items:start}
+.say svg{width:54px;height:54px;color:#ff2b2b}
+.say p{margin:0;background:var(--yel2);border-radius:4px 16px 16px 16px;padding:12px 14px;font-size:17px}
+.profe,.ojo{border-radius:14px;padding:12px 14px;border:1px solid var(--line);background:var(--card)}
+.profe b,.ojo b{font:600 15px Fredoka,sans-serif;color:var(--blu)}
+.ojo{background:var(--redbg);border-color:var(--red)}
+.ojo b{color:var(--red)}
+.profe p,.ojo p{margin:4px 0 0}
+p code,li code,.say code,h3 code,.opt code{background:color-mix(in srgb,var(--ink) 9%,transparent);padding:1px 5px;border-radius:5px;font-size:.88em;overflow-wrap:anywhere}
+.nav{display:flex;gap:10px;justify-content:space-between;padding-top:0}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px 18px;font-weight:800;min-height:48px}
+.btn.main{background:#151a26;color:#ffd23f;border-color:#151a26;margin-left:auto}
+:root[data-theme=dark] .btn.main{background:var(--yel);color:#151a26;border-color:var(--yel)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.main{background:var(--yel);color:#151a26;border-color:var(--yel)}}
+.btn:disabled{opacity:.4;cursor:default}
+.wid{border:2px dashed var(--line);border-radius:16px;padding:14px}
+.wid h4{font-size:19px;margin-bottom:8px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;font-weight:700;font-size:14px;margin-top:8px}
+.sl input{grid-column:1/-1;width:100%;height:30px}
+.sl output{font:600 13px "JetBrains Mono",monospace;white-space:nowrap}
+.wave{height:20px;border-bottom:2px solid var(--line);margin-top:2px}
+.pwmrow{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:16px;align-items:center}
+.ledbig{width:96px;height:96px;border-radius:50% 50% 14px 14px;margin:auto;border:3px solid #c9ccd4}
+@media (max-width:480px){.pwmrow{grid-template-columns:1fr}.ledbig{width:70px;height:70px}}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.chip{border-radius:12px;padding:10px;background:var(--card);border:1px solid var(--line);text-align:center}
+.chip span{display:block;font-weight:800;font-size:13px}
+.chip b{display:block;font:600 24px "JetBrains Mono",monospace}
+.chip small{display:block;font-size:12px;color:var(--soft)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.txt{font:16px "JetBrains Mono",monospace;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:9em}
+.out{font:600 14px "JetBrains Mono",monospace;margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--code);color:#e9ecf2;overflow-wrap:anywhere}
+.out .e{color:#ff8a80}.out .k{color:#8ff0a4}
+.dots{display:flex;gap:14px;justify-content:center;margin:10px 0}
+.dots div{text-align:center;font:600 13px "JetBrains Mono",monospace}
+.dots i{display:block;width:46px;height:46px;border-radius:50%;margin:0 auto 4px;border:3px solid transparent;opacity:.35;transition:opacity .2s,transform .2s}
+.dots div.on i{opacity:1;border-color:var(--ink);transform:scale(1.12)}
+.reqs{display:flex;gap:8px;flex-wrap:wrap}
+.reqs button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;font:600 13px "JetBrains Mono",monospace;min-height:44px}
+.quiz h3{font-size:22px;margin:6px 0 12px}
+.qn{margin:0;color:var(--soft);font-weight:700;font-size:14px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;font-weight:700;min-height:52px}
+.opt.right{border-color:var(--grn);background:var(--grnbg)}
+.opt.wrong{border-color:var(--red);background:var(--redbg)}
+.fb{margin-top:10px;border-radius:12px;padding:10px 14px}
+.fb.r{background:var(--grnbg)}.fb.w{background:var(--redbg)}
+.fb b{font-family:Fredoka,sans-serif;font-size:17px}
+.res{text-align:center;padding:20px 0}
+.res .big{font-size:56px;color:#f2b705;letter-spacing:4px}
+.res .big i{font-style:normal;color:var(--line)}
+.res h3{font-size:30px}
+.timer{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:8px 0}
+.timer i{display:block;height:100%;background:var(--yel);width:100%}
+.review{display:grid;gap:8px;margin-top:12px;text-align:left}
+.review div{background:var(--card);border-radius:12px;padding:10px 14px;border-left:4px solid var(--red)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;min-height:220px;display:flex;flex-direction:column;gap:12px}
+.card h3{font-size:clamp(22px,5vw,28px)}
+.card .ans{border-top:2px dashed var(--line);padding-top:12px;font-size:17px}
+</style>
+<div class="bar"><div class="in"><button class="back" data-go="home">← Mapa</button><h2 id="lvTitle"></h2><div id="lvProg" class="prog"></div></div></div>
+<div id="lvBody" class="band body"></div>
+<div class="band nav" id="lvNav"></div>
+</section>
+
+<!-- ============ BUGS ============ -->
+<section id="bugs" class="view" hidden>
+<div class="bar"><div class="in"><button class="back" data-go="home">← Mapa</button><h2>Cazar bugs</h2><div id="bgProg" class="prog"></div></div></div>
+<div id="bgBody" class="band body"></div>
+<div class="band nav" id="bgNav"></div>
+</section>
+
+<!-- ============ PARCIAL ============ -->
+<section id="exam" class="view" hidden>
+<div class="bar"><div class="in"><button class="back" data-go="home">← Mapa</button><h2>Modo parcial</h2><div class="prog" id="exProg"></div></div></div>
+<div id="exBody" class="band body"></div>
+</section>
+
+<!-- ============ ORAL ============ -->
+<section id="oral" class="view" hidden>
+<div class="bar"><div class="in"><button class="back" data-go="home">← Mapa</button><h2>Defensa oral</h2><div class="prog" id="orProg"></div></div></div>
+<div id="orBody" class="band body"></div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+{
+const SRC = {"boot.py": "import network\nimport esp\nimport gc\n\nesp.osdebug(0)\ngc.collect()\n\nssid = \"AcademiasIndetec\"\npassword = \"********\"\n\nwlan = network.WLAN(network.STA_IF)\nwlan.active(True)\n\nprint(f'Conectando a {ssid}')\nwlan.connect(ssid, password)\nwhile not wlan.isconnected():\n    pass\n\nprint(f'Conexion exitosa.\\nIP: {wlan.ifconfig()[0]}')\n", "main.py": "import time\nfrom microdot import Microdot, send_file\nfrom machine import Pin, PWM\n\nled_r = PWM(Pin(25), freq=1000)\nled_g = PWM(Pin(26), freq=1000)\nled_b = PWM(Pin(27), freq=1000)\n\ncolores = [\"#0000ff\", \"#ff0000\", \"#ffff00\"]\n\ntiempo_ciclo = 2000\n\nindice = 0\nultimo_cambio = time.ticks_ms()\n\ndef convertir_color(hexadecimal):\n    hexadecimal = hexadecimal.replace(\"#\", \"\")\n\n    if len(hexadecimal) != 6:\n        raise ValueError(\"Color invalido\")\n\n    r = int(hexadecimal[0:2], 16)\n    g = int(hexadecimal[2:4], 16)\n    b = int(hexadecimal[4:6], 16)\n\n    return r, g, b\n\ndef establecer_color(color):\n    r, g, b = convertir_color(color)\n\n    led_r.duty_u16(r * 257)\n    led_g.duty_u16(g * 257)\n    led_b.duty_u16(b * 257)\n\ndef actualizar_ciclo():\n    global indice, ultimo_cambio\n\n    ahora = time.ticks_ms()\n\n    if time.ticks_diff(ahora, ultimo_cambio) >= tiempo_ciclo:\n        indice = (indice + 1) % len(colores)\n\n        establecer_color(colores[indice])\n\n        ultimo_cambio = ahora\n\napp = Microdot()\n\n@app.route(\"/\")\nasync def index(request):\n    return send_file(\"index.html\")\n\n@app.route(\"/style.css\")\nasync def css(request):\n    return send_file(\"style.css\")\n\n@app.route(\"/script.js\")\nasync def js(request):\n    return send_file(\"script.js\")\n\n@app.route(\"/update\")\nasync def update(request):\n    #gpio_param = request.args.get(\"output\")\n    #state_param = request.args.get(\"state\")\n\n    print(request)\n\n    return \"OK\", 200, {\"Content-Type\": \"text/plain\"}\n\napp.run(port=80)\n", "page.html": "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n\t<meta charset=\"UTF-8\">\n\t<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n\t<meta name=\"theme-color\" content=\"#101312\">\n\t<title>Controlador RGB<\/title>\n\t<link rel=\"stylesheet\" href=\"style.css\">\n\t<script src=\"scripts.js\" defer><\/script>\n<\/head>\n<body>\n\t<div class=\"estado-conexion\" id=\"connection-status\" role=\"status\" aria-live=\"polite\">\n\t\t<span class=\"punto\" aria-hidden=\"true\"><\/span>\n\t\t<span id=\"connection-label\">ESP32 desconectado<\/span>\n\t<\/div>\n\t<main class=\"controlador\">\n\t\t<section class=\"espacio-trabajo\" aria-labelledby=\"page-title\">\n\t\t\t<header class=\"introduccion\">\n\t\t\t\t<h1 id=\"page-title\">Controlador RGB<\/h1>\n\t\t\t\t<p class=\"descripcion\">Elegí tres colores para crear un ciclo para la luz RGB.<\/p>\n\t\t\t<\/header>\n\n\t\t\t<section class=\"panel-colores\" aria-label=\"Selector de colores\">\n\t\t\t\t<div class=\"controles-color\">\n\t\t\t\t\t<label class=\"selector-color\" for=\"color-1\">\n\t\t\t\t\t\t<span class=\"nombre-color\">ciclo 1<\/span>\n\t\t\t\t\t\t<input id=\"color-1\" name=\"color-1\" type=\"color\" value=\"#0000ff\" aria-label=\"Elegir color 1\">\n\t\t\t\t\t<\/label>\n\t\t\t\t\t<label class=\"selector-color\" for=\"color-2\">\n\t\t\t\t\t\t<span class=\"nombre-color\">ciclo 2<\/span>\n\t\t\t\t\t\t<input id=\"color-2\" name=\"color-2\" type=\"color\" value=\"#ff0000\" aria-label=\"Elegir color 2\">\n\t\t\t\t\t<\/label>\n\t\t\t\t\t<label class=\"selector-color\" for=\"color-3\">\n\t\t\t\t\t\t<span class=\"nombre-color\">ciclo 3<\/span>\n\t\t\t\t\t\t<input id=\"color-3\" name=\"color-3\" type=\"color\" value=\"#ffff00\" aria-label=\"Elegir color 3\">\n\t\t\t\t\t<\/label>\n\t\t\t\t<\/div>\n\n\t\t\t<\/section>\n\n\t\t\t<section class=\"nombres\" aria-labelledby=\"names\">\n\t\t\t\t<h2 class=\"nombre\" id=\"names\">Nombres: Jeremias D, Franco G <\/h2>\n\t\t\t<\/section>\n\t\t<\/section>\n\t<\/main>\n<\/body>\n<\/html>\n", "scripts.js": "const colorInputs = [\n\tdocument.querySelector(\"#color-1\"),\n\tdocument.querySelector(\"#color-2\"),\n\tdocument.querySelector(\"#color-3\"),\n];\n\nfunction aplicarColoresEnInputs(colores) {\n\tif (!Array.isArray(colores)) return;\n\tcolores.slice(0, 3).forEach((hex, idx) => {\n\t\tif (colorInputs[idx] && typeof hex === \"string\") {\n\t\t\tcolorInputs[idx].value = hex;\n\t\t}\n\t});\n}\n\nasync function enviarColores() {\n\tconst payload = {\n\t\tcolor1: colorInputs[0]?.value,\n\t\tcolor2: colorInputs[1]?.value,\n\t\tcolor3: colorInputs[2]?.value,\n\t};\n\n\tconst controller = new AbortController();\n\tconst timer = setTimeout(() => controller.abort(), 2000);\n\n\ttry {\n\t\tconst res = await fetch(`${BASE_URL}/update`, {\n\t\t\tmethod: \"POST\",\n\t\t\theaders: { \"Content-Type\": \"application/json\" },\n\t\t\tbody: JSON.stringify(payload),\n\t\t\tsignal: controller.signal,\n\t\t});\n\t\tif (!res.ok) throw new Error(`HTTP ${res.status}`);\n\t} catch (_) {\n\t\tconsole.error(\"Not connected\");\n\t} finally {\n\t\tclearTimeout(timer);\n\t}\n}\n\ncolorInputs.forEach((input) => {\n\tif (!input) return;\n\t// \"change\" envía el color al soltar el selector o elegirlo\n\tinput.addEventListener(\"change\", enviarColores);\n});\n", "style.css": ":root {\n\tcolor-scheme: dark;\n\tfont-family: \"Trebuchet MS\", \"Segoe UI\", sans-serif;\n\tfont-synthesis: none;\n\ttext-rendering: optimizeLegibility;\n\t--ink: #f2f1e9;\n\t--muted: #8d938d;\n\t--line: rgba(242, 241, 233, 0.13);\n\t--page: #101312;\n\t--panel: #191d1b;\n\t--accent: #d7f45b;\n}\n\n* {\n\tbox-sizing: border-box;\n}\n\nbody {\n\tmin-width: 320px;\n\tmin-height: 100vh;\n\tmargin: 0;\n\tcolor: var(--ink);\n\tbackground: var(--page);\n}\n\nbutton,\ninput {\n\tfont: inherit;\n}\n\n.controlador {\n\tdisplay: flex;\n\tmin-height: 100vh;\n\tflex-direction: column;\n\tpadding: 0 7.2%;\n}\n\n.espacio-trabajo {\n\tdisplay: flex;\n\twidth: min(100%, 720px);\n\tmin-height: 100vh;\n\tflex-direction: column;\n\tjustify-content: center;\n\tgap: 30px;\n\tmargin: 0 auto;\n\tpadding: 40px 0 24px;\n}\n\n.introduccion {\n\tmargin-top: auto;\n}\n\nh1 {\n\tmargin: 0 0 12px;\n\tfont-size: 44px;\n\tfont-weight: 700;\n\tletter-spacing: 0;\n\tline-height: 1.1;\n}\n\n.descripcion {\n\tmax-width: 380px;\n\tmargin: 0;\n\tcolor: #a4aaa3;\n\tfont-size: 17px;\n\tline-height: 1.5;\n}\n\n.panel-colores {\n\tpadding: 26px;\n\tborder: 1px solid var(--line);\n\tborder-radius: 8px;\n\tbackground: var(--panel);\n}\n\n.controles-color {\n\tdisplay: grid;\n\tgrid-template-columns: repeat(3, minmax(0, 1fr));\n\tgap: 14px;\n}\n\n.selector-color {\n\tdisplay: grid;\n\tmin-width: 0;\n\tgrid-template-columns: 1fr auto;\n\talign-items: center;\n\tgap: 12px;\n\tpadding: 14px;\n\tborder: 1px solid var(--line);\n\tborder-radius: 6px;\n\tcursor: pointer;\n}\n\n.selector-color:hover,\n.selector-color:focus-within {\n\tborder-color: rgba(215, 244, 91, 0.55);\n\tbackground: rgba(7, 9, 8, 0.48);\n}\n\n.nombre-color {\n\toverflow: hidden;\n\tcolor: #c4c8c0;\n\tfont-size: 13px;\n\ttext-overflow: ellipsis;\n\twhite-space: nowrap;\n}\n\n.selector-color input[type=\"color\"] {\n\twidth: 32px;\n\theight: 32px;\n\tpadding: 2px;\n\tborder: 1px solid rgba(255, 255, 255, 0.24);\n\tborder-radius: 50%;\n\tbackground: transparent;\n\tcursor: pointer;\n}\n\n.selector-color input[type=\"color\"]::-webkit-color-swatch-wrapper {\n\tpadding: 0;\n}\n\n.selector-color input[type=\"color\"]::-webkit-color-swatch {\n\tborder: 0;\n\tborder-radius: 50%;\n}\n\n.selector-color input[type=\"color\"]::-moz-color-swatch {\n\tborder: 0;\n\tborder-radius: 50%;\n}\n\n.selector-color input[type=\"color\"]:focus-visible {\n\toutline: 2px solid var(--accent);\n\toutline-offset: 3px;\n}\n\n.nombre {\n\tmargin: 0;\n\tcolor: var(--ink);\n\tfont-family: inherit;\n\tfont-size: 15px;\n\tfont-weight: 600;\n\tletter-spacing: 0;\n}\n\n.nombres {\n\tmargin-top: auto;\n\tpadding-bottom: 12px;\n}\n\n.estado-conexion {\n\tposition: fixed;\n\ttop: 16px;\n\tright: 16px;\n\tz-index: 1;\n\tdisplay: flex;\n\talign-items: center;\n\tgap: 9px;\n\tpadding: 10px 14px;\n\tborder: 1px solid var(--line);\n\tborder-radius: 999px;\n\tbackground: var(--panel);\n\tcolor: var(--muted);\n\tfont-size: 14px;\n}\n\n.punto {\n\twidth: 9px;\n\theight: 9px;\n\tflex: 0 0 auto;\n\tborder-radius: 50%;\n\tbackground: #ff0000;\n}\n\n.estado-conexion.conectado {\n\tcolor: var(--ink);\n}\n\n.estado-conexion.conectado .punto {\n\tbackground: #00ff00;\n\tbox-shadow: 0 0 8px rgba(131, 217, 138, 0.7);\n}\n\n@media (max-width: 760px) {\n\t.espacio-trabajo {\n\t\twidth: min(100% - 32px, 720px);\n\t}\n}\n\n@media (max-width: 420px) {\n\t.selector-color {\n\t\tgap: 8px;\n\t\tpadding: 10px;\n\t}\n\n\t.nombre-color {\n\t\tfont-size: 10px;\n\t}\n\n\t.panel-colores {\n\t\tpadding: 18px;\n\t}\n\n\th1 {\n\t\tfont-size: 38px;\n\t}\n\n\t.estado-conexion {\n\t\ttop: 10px;\n\t\tright: 10px;\n\t\tfont-size: 10px;\n\t}\n}\n"};
+const LANG = {'boot.py':'python','main.py':'python','page.html':'xml','scripts.js':'javascript','style.css':'css'};
+const LN = {};
+for (const f in SRC) LN[f] = SRC[f].replace(/\r/g, '').replace(/\n+$/, '').split('\n');
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hl = (t, lang) => { try { if (window.hljs) return window.hljs.highlight(t, {language: lang, ignoreIllegals: true}).value; } catch (e) {} return esc(t); };
+const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- contenido: niveles ---------- */
+const LEVELS = [
+{id:'boot', t:'Chispa se despierta', sub:'conectarse al WiFi', steps:[
+ {f:'boot.py', l:[1,3], kid:'Antes de trabajar, Chispa saca de la mochila las herramientas que va a usar: <code>network</code> para el WiFi, <code>esp</code> con cosas propias de la placa ESP32 y <code>gc</code>, una escoba para limpiar la memoria.', pro:'Importo módulos de MicroPython: <code>network</code> para la conexión inalámbrica, <code>esp</code> para funciones específicas del ESP32 y <code>gc</code>, el recolector de basura que libera memoria.', ojo:''},
+ {f:'boot.py', l:[1,3], kid:'¿Por qué hay dos archivos de Python? Cuando enchufás la placa, MicroPython lee <b>primero</b> <code>boot.py</code> y <b>después</b> <code>main.py</code>. Es como lavarse los dientes antes de salir: boot.py prepara (conecta el WiFi) y main.py hace el trabajo (el servidor y el LED).', pro:'Al arrancar, MicroPython ejecuta <code>boot.py</code> y luego <code>main.py</code>. Separé la configuración de red (boot) de la lógica de la aplicación (main).'},
+ {f:'boot.py', l:[5,6], kid:'<code>gc.collect()</code> barre la memoria para tener lugar libre: la placa tiene muy poquita. <code>esp.osdebug(...)</code> decide cuántos mensajes técnicos del sistema se muestran por el cable USB.', pro:'<code>gc.collect()</code> fuerza la recolección de basura para liberar RAM. <code>esp.osdebug</code> controla los mensajes de depuración del sistema operativo de la placa.', ojo:'Detalle fino: según la documentación de MicroPython para ESP32, <code>osdebug(0)</code> <b>activa</b> todos los mensajes y <code>osdebug(None)</code> los deja en el mínimo. Si la idea era silenciarlos, iba <code>None</code>.'},
+ {f:'boot.py', l:[8,9], kid:'Chispa anota en un papelito el nombre de la red WiFi y la contraseña. Son <b>variables</b>: cajitas con nombre que guardan un texto.', pro:'Defino dos variables de tipo string: el SSID (nombre de la red) y la contraseña.', ojo:'En el repo de GitHub la contraseña real está a la vista de cualquiera (acá la tapamos con asteriscos). En un proyecto serio se guarda en un archivo aparte que no se sube.'},
+ {f:'boot.py', l:[11,12], kid:'Chispa decide ser un <b>invitado</b> que entra a una red que ya existe (como tu celu cuando se conecta al WiFi de tu casa). Eso es <code>STA_IF</code>, modo estación. Después prende su antena con <code>active(True)</code>.', pro:'Creo un objeto <code>WLAN</code> en modo estación (<code>STA_IF</code>): el ESP32 es cliente de un router. La otra opción, <code>AP_IF</code>, lo convertiría en punto de acceso. <code>active(True)</code> enciende la interfaz.'},
+ {f:'boot.py', l:[14,17], kid:'Avisa "Conectando a..." y toca el timbre con <code>connect</code>. Después se queda esperando en la puerta: <i>mientras</i> no esté conectado, no hace nada (<code>pass</code>). Si nunca le abren... ¡se queda ahí para siempre!', pro:'El f-string mete el valor de <code>ssid</code> dentro del texto. <code>connect</code> inicia la conexión y el <code>while not wlan.isconnected(): pass</code> es una espera activa que bloquea hasta que hay conexión.', ojo:'No tiene tiempo límite: si la red no existe, la placa queda trabada en ese while y nunca llega a main.py.'},
+ {f:'boot.py', l:[19,19], kid:'¡Entró! Le dan su dirección dentro de la red: la <b>IP</b> (algo como 192.168.1.50). Esa dirección es la que escribís en el navegador del celular para ver la página.', pro:'<code>ifconfig()</code> devuelve una tupla (IP, máscara, gateway, DNS); con <code>[0]</code> tomo la IP. <code>\\n</code> es un salto de línea dentro del texto.'}
+], quiz:[
+ {q:'¿Qué archivo ejecuta primero el ESP32 al prenderse?', o:['boot.py','main.py','page.html'], e:'MicroPython corre boot.py y después main.py.'},
+ {q:'¿Qué significa <code>network.STA_IF</code>?', o:['La placa se conecta a un router como cliente','La placa crea su propia red WiFi','Apaga la antena'], e:'STA = estación, un cliente de una red que ya existe. AP_IF sería crear la red.'},
+ {q:'Si el WiFi "AcademiasIndetec" no existe, ¿qué pasa?', o:['Se queda en el while para siempre','Muestra un error y sigue','Se conecta a otra red'], e:'El while no tiene timeout: espera infinitamente.'}
+]},
+{id:'pines', t:'Los tres cables del LED', sub:'main.py · imports y PWM', steps:[
+ {f:'main.py', l:[1,3], kid:'Más herramientas: <code>time</code> es un reloj, <code>Microdot</code> es un mozo que atiende pedidos de páginas web, y <code>Pin</code>/<code>PWM</code> son los controles de las patitas de la placa.', pro:'<code>time</code> para medir milisegundos; <code>Microdot</code> es un framework web liviano para MicroPython y <code>send_file</code> envía archivos; de <code>machine</code> importo <code>Pin</code> y <code>PWM</code> para manejar los GPIO.'},
+ {f:'main.py', l:[5,7], kid:'El LED RGB tiene <b>tres lucecitas adentro</b>: roja, verde y azul. Cada una va a una patita: 25, 26 y 27. PWM es prender y apagar la luz <b>1000 veces por segundo</b>: tan rápido que tu ojo ve un brillo intermedio. Movelo abajo.', pro:'Configuro PWM en los GPIO 25, 26 y 27 a 1000 Hz. Cambiando el ciclo de trabajo (duty cycle) controlo el brillo promedio de cada canal y, mezclando los tres, el color.', w:'pwm'},
+ {f:'main.py', l:[9,9], kid:'Una <b>lista</b>: una fila de cajitas numeradas desde el 0. Guarda los 3 colores del ciclo: azul, rojo y amarillo, escritos en <b>hexadecimal</b>, el mismo idioma de colores que usa la web.', pro:'Lista con tres colores en formato <code>#RRGGBB</code>. Son los mismos valores iniciales que los inputs de page.html. El índice 0 es <code>"#0000ff"</code>.'},
+ {f:'main.py', l:[11,14], kid:'Cada color dura <b>2000 milisegundos = 2 segundos</b>. <code>indice</code> dice en qué color vamos (arranca en 0, el primero). <code>ultimo_cambio</code> anota la hora del último cambio, como mirar el reloj y acordarte.', pro:'Variables globales de estado: duración del ciclo en ms, índice del color actual y la marca de tiempo del último cambio tomada con <code>time.ticks_ms()</code>.'}
+], quiz:[
+ {q:'¿Para qué se usa PWM en el LED?', o:['Para lograr brillos intermedios','Para conectar el WiFi','Para gastar menos cables'], e:'Prendiendo y apagando muy rápido se controla el brillo promedio.'},
+ {q:'<code>freq=1000</code> quiere decir...', o:['1000 veces por segundo','1000 colores','1000 milisegundos'], e:'Frecuencia en hertz: ciclos por segundo.'},
+ {q:'¿En qué posición de la lista está <code>"#0000ff"</code>?', o:['0','1','3'], e:'Las listas empiezan a contar desde 0.'}
+]},
+{id:'hex', t:'El traductor de colores', sub:'main.py · convertir_color', steps:[
+ {f:'main.py', l:[16,17], kid:'Una <b>función</b> es una receta con nombre. Esta recibe un color como <code>"#ff8800"</code> y lo primero que hace es sacarle el numeral <code>#</code>.', pro:'Defino <code>convertir_color</code>, que recibe un string hexadecimal. <code>replace("#", "")</code> devuelve el texto sin el numeral.'},
+ {f:'main.py', l:[19,20], kid:'Revisa que queden <b>exactamente 6 letras</b>. Si no, grita "¡Color inválido!" y se frena todo. Es como el portero que no te deja pasar sin entrada.', pro:'Valido la entrada: si la longitud no es 6, lanzo una excepción <code>ValueError</code> con <code>raise</code>.'},
+ {f:'main.py', l:[22,24], kid:'Corta el texto en <b>3 pedacitos de 2 letras</b>: rojo, verde y azul. Cada pedacito está en base 16 (se cuenta 0 al 9 y después a, b, c, d, e, f). <code>int(..., 16)</code> lo pasa a un número normal de 0 a 255. Probalo.', pro:'Con slicing <code>[0:2]</code>, <code>[2:4]</code> y <code>[4:6]</code> separo cada canal, y <code>int(texto, 16)</code> convierte de base 16 a decimal, rango 0 a 255.', w:'hex'},
+ {f:'main.py', l:[26,26], kid:'Devuelve los 3 números juntos, como una cajita con 3 caramelos.', pro:'Devuelvo una tupla <code>(r, g, b)</code>, que después se desempaqueta en tres variables.'}
+], quiz:[
+ {q:'<code>int("ff", 16)</code> da...', o:['255','16','15'], e:'f = 15, entonces 15×16 + 15 = 255.'},
+ {q:'Si el texto es <code>"ff8800"</code>, ¿qué da <code>[2:4]</code>?', o:['"88"','"ff"','"8800"'], e:'Desde la posición 2 hasta antes de la 4.'},
+ {q:'¿Qué pasa con <code>convertir_color("#fff")</code>?', o:['Lanza ValueError','Devuelve blanco','Devuelve 0, 0, 0'], e:'Quedan 3 letras, no 6: salta la validación.'}
+]},
+{id:'ciclo', t:'El reloj de colores', sub:'main.py · establecer_color y ciclo', steps:[
+ {f:'main.py', l:[28,29], kid:'Esta receta usa la receta anterior: primero traduce el color a 3 números.', pro:'<code>establecer_color</code> llama a <code>convertir_color</code> y desempaqueta la tupla en <code>r, g, b</code>.'},
+ {f:'main.py', l:[31,33], kid:'La placa entiende brillos de <b>0 a 65535</b>, mucho más fino que 0 a 255. Multiplicar por 257 estira la escala: 255 × 257 = 65535, justo el máximo. 0 × 257 = 0, apagado.', pro:'<code>duty_u16</code> recibe un valor de 16 bits (0 a 65535). Escalo de 8 a 16 bits multiplicando por 257, porque 255 · 257 = 65535.', ojo:'Si el LED es de <b>ánodo común</b>, la lógica se invierte (65535 es apagado) y habría que usar <code>65535 - r * 257</code>. Fijate qué LED tienen.'},
+ {f:'main.py', l:[35,36], kid:'Esta función quiere <b>cambiar</b> variables que viven afuera de ella. <code>global</code> es pedir permiso para tocarlas.', pro:'Uso <code>global</code> porque asigno variables del módulo dentro de la función. Sin eso, Python las trataría como locales y daría <code>UnboundLocalError</code>.'},
+ {f:'main.py', l:[38,40], kid:'Mira el reloj. Si pasaron 2 segundos o más desde el último cambio, toca cambiar de color. Mientras tanto, la placa puede seguir haciendo otras cosas.', pro:'<code>ticks_diff</code> calcula la diferencia de tiempo de forma segura aunque el contador dé la vuelta. Es una espera no bloqueante, a diferencia de <code>time.sleep(2)</code>, que frenaría todo.'},
+ {f:'main.py', l:[41,45], kid:'Avanza al color siguiente. El <code>%</code> (resto de dividir) funciona como una <b>calesita</b>: 0, 1, 2 y vuelve al 0. Después pinta el LED y anota la hora.', pro:'<code>(indice + 1) % len(colores)</code> hace el índice circular: 0→1→2→0. Aplico el color con <code>establecer_color</code> y actualizo <code>ultimo_cambio</code>.', w:'mod'},
+ {f:'main.py', l:[35,35], kid:'Sorpresa: esta receta está escrita, pero <b>nadie la cocina</b>. En ningún lado del código dice <code>actualizar_ciclo()</code>. Por eso el LED nunca cambia solo.', pro:'La función está definida pero nunca se invoca. Además <code>app.run()</code> bloquea, así que habría que ejecutarla como tarea en paralelo con <code>asyncio</code>.', ojo:'Esto es un bug real. Lo vas a ver en el modo Cazar bugs.'}
+], quiz:[
+ {q:'¿Cuánto es <code>255 * 257</code>?', o:['65535','65280','25500'], e:'Es el máximo de 16 bits: 2¹⁶ − 1.'},
+ {q:'Si <code>indice</code> vale 2, ¿cuánto da <code>(2 + 1) % 3</code>?', o:['0','3','1'], e:'3 dividido 3 da resto 0: vuelve al primer color.'},
+ {q:'¿Por qué se usa <code>global</code> en <code>actualizar_ciclo</code>?', o:['Para modificar variables de afuera de la función','Para que la vea internet','Para que sea más rápida'], e:'Sin global, las asignaciones crean variables locales.'}
+]},
+{id:'server', t:'El mozo de la placa', sub:'main.py · servidor Microdot', steps:[
+ {f:'main.py', l:[47,47], kid:'Chispa contrata un <b>mozo</b>. Cada vez que el celular pide algo, el mozo lo atiende y le lleva lo que pidió.', pro:'Creo la aplicación Microdot: el ESP32 pasa a funcionar como servidor HTTP.'},
+ {f:'main.py', l:[49,51], kid:'Cuando el celular pide la página principal (<code>/</code>), el mozo le lleva el archivo de la página. El <code>@</code> es como un cartelito que dice "esta receta atiende este pedido".', pro:'El decorador <code>@app.route("/")</code> asocia la URL con la función. Es <code>async</code> porque Microdot trabaja de forma asíncrona. <code>send_file</code> responde con el archivo.', ojo:'Pide <code>index.html</code>, pero en el repo el archivo se llama <code>page.html</code>.'},
+ {f:'main.py', l:[53,59], kid:'Lo mismo para la <b>ropa</b> de la página (CSS) y el <b>cerebro</b> (JavaScript). El navegador los pide solito después de leer el HTML.', pro:'Rutas para servir los archivos estáticos: la hoja de estilos y el script.', ojo:'page.html pide <code>scripts.js</code> (con s), pero la ruta es <code>/script.js</code> (sin s). El JS nunca llega.', w:'routes'},
+ {f:'main.py', l:[61,68], kid:'Esta es la <b>ventanilla</b> donde el celular deja los colores nuevos. Hoy el mozo solo lee el pedido en voz alta (<code>print</code>) y contesta "OK", pero no guarda los colores en ningún lado.', pro:'Endpoint <code>/update</code>: imprime la request y responde <code>200 OK</code> en texto plano. Las líneas comentadas con <code>#</code> no se ejecutan.', ojo:'No actualiza la lista <code>colores</code>. Y como la ruta no dice <code>methods</code>, solo acepta GET, mientras que el JS manda POST.'},
+ {f:'main.py', l:[70,70], kid:'Abre el restaurante en la <b>puerta 80</b>, la puerta normal de las páginas web. Desde acá, el mozo atiende para siempre y no sigue leyendo el código.', pro:'<code>app.run(port=80)</code> inicia el servidor en el puerto por defecto de HTTP. Es bloqueante: lo que esté después no se ejecuta.'}
+], quiz:[
+ {q:'¿Qué es el puerto 80?', o:['El puerto por defecto de HTTP','La cantidad de usuarios','La velocidad del WiFi'], e:'Por eso alcanza con escribir la IP sin :80.'},
+ {q:'¿Qué hace <code>@app.route("/")</code>?', o:['Conecta una URL con una función','Crea un archivo','Conecta el WiFi'], e:'Es un decorador de rutas.'},
+ {q:'¿Qué pasa con el código escrito después de <code>app.run()</code>?', o:['No se ejecuta, porque run bloquea','Se ejecuta antes','Se ejecuta cada 2 segundos'], e:'El servidor queda en un bucle atendiendo pedidos.'}
+]},
+{id:'html', t:'El esqueleto de la página', sub:'page.html', steps:[
+ {f:'page.html', l:[1,10], kid:'El HTML es el <b>esqueleto</b>. En la cabeza (<code>head</code>) van cosas que no se ven: el idioma, que se vea bien en el celu (<code>viewport</code>), el título de la pestaña y de dónde sacar la ropa (CSS) y el cerebro (JS).', pro:'<code>head</code> con metadatos: charset UTF-8 para los acentos, viewport para que sea responsive, <code>link</code> a la hoja de estilos y <code>script</code> con <code>defer</code>, que ejecuta el JS cuando el HTML ya está armado y los inputs existen.'},
+ {f:'page.html', l:[12,15], kid:'Un cartelito arriba que dice "ESP32 desconectado". <code>role</code> y <code>aria-live</code> sirven para que los lectores de pantalla (que usan personas ciegas) avisen cuando el cartel cambia.', pro:'Indicador de estado con atributos ARIA de accesibilidad: <code>aria-live="polite"</code> anuncia los cambios sin interrumpir.', ojo:'El JS nunca cambia este cartel: siempre dice "desconectado".'},
+ {f:'page.html', l:[16,21], kid:'Cajas dentro de cajas: <code>main</code> es lo principal, <code>section</code> una parte, <code>header</code> el encabezado, <code>h1</code> el título más grande y <code>p</code> un párrafo.', pro:'Etiquetas semánticas de HTML5. <code>aria-labelledby</code> vincula la sección con su título por id.'},
+ {f:'page.html', l:[23,37], kid:'Los tres botones para elegir color. <code>type="color"</code> abre la paletita del celular. Cada uno tiene un <code>id</code> (<code>color-1</code>, <code>color-2</code>, <code>color-3</code>): su nombre propio, para que el JS lo encuentre.', pro:'Inputs <code>type="color"</code> con id único y <code>value</code> inicial igual a la lista de Python. <code>label for</code> asocia el texto con su input, así tocar el texto también abre el selector.'},
+ {f:'page.html', l:[41,47], kid:'Los nombres de quienes hicieron el proyecto, y se cierran todas las cajas que se abrieron.', pro:'Sección de autores y cierre de etiquetas: cada etiqueta que se abre se cierra en orden inverso.'}
+], quiz:[
+ {q:'¿Para qué sirve <code>defer</code> en el script?', o:['Ejecuta el JS cuando el HTML ya cargó','Hace que el CSS cargue más rápido','Esconde el script'], e:'Así querySelector encuentra los inputs.'},
+ {q:'¿Qué hace <code>type="color"</code>?', o:['Muestra un selector de color','Pinta el fondo','Cambia el LED solo'], e:'Es un input nativo del navegador.'},
+ {q:'¿Para qué sirve <code>id="color-1"</code>?', o:['Para encontrar el input desde JS y CSS','Para darle color','Para el WiFi'], e:'El id es único en la página.'}
+]},
+{id:'css', t:'La ropa de la página', sub:'style.css', steps:[
+ {f:'style.css', l:[1,12], kid:'Una cajita de pinturas con nombre: <code>--ink</code> es el color de las letras, <code>--page</code> el fondo, <code>--accent</code> el de resaltar. Después se usan escribiendo <code>var(--ink)</code>.', pro:'Variables CSS (custom properties) en <code>:root</code>. <code>color-scheme: dark</code> le pide al navegador controles oscuros.'},
+ {f:'style.css', l:[14,24], kid:'<code>*</code> quiere decir "todos". <code>border-box</code> hace que el borde y el relleno queden adentro de la caja, así no se agranda sola.', pro:'Reset de <code>box-sizing</code> para todo y estilos base del body: alto mínimo de toda la pantalla (<code>100vh</code>), sin margen.'},
+ {f:'style.css', l:[31,47], kid:'<b>Flex</b> apila las cajas en columna y las centra. <code>min(100%, 720px)</code> quiere decir: usá todo el ancho, pero nunca más de 720.', pro:'Layout con flexbox en columna, <code>justify-content: center</code>, <code>gap</code> entre elementos y ancho máximo con la función <code>min()</code>.'},
+ {f:'style.css', l:[76,80], kid:'<b>Grid</b> arma una tabla invisible de 3 columnas iguales, una para cada selector de color.', pro:'CSS Grid con <code>repeat(3, minmax(0, 1fr))</code>: tres columnas iguales que se pueden achicar sin desbordar.'},
+ {f:'style.css', l:[94,98], kid:'Cuando pasás el mouse o el selector está elegido, el borde se pone verde lima.', pro:'Pseudoclases <code>:hover</code> y <code>:focus-within</code>: el label se resalta cuando su input tiene el foco.'},
+ {f:'style.css', l:[151,182], kid:'El cartelito queda <b>pegado</b> arriba a la derecha aunque bajes (<code>position: fixed</code>). El puntito es rojo, y si tuviera la clase <code>conectado</code> sería verde.', pro:'<code>position: fixed</code>, <code>border-radius: 999px</code> para la forma de píldora, y el selector compuesto <code>.estado-conexion.conectado .punto</code> para el estado verde.'},
+ {f:'style.css', l:[184,213], kid:'Reglas especiales para pantallas chicas: si el celu mide menos de 420 píxeles, achica letras y espacios.', pro:'Media queries en 760px y 420px para el diseño responsive.'}
+], quiz:[
+ {q:'¿Qué hace <code>var(--accent)</code>?', o:['Usa el color guardado en esa variable','Crea una variable nueva','Borra el color'], e:'var() lee una custom property.'},
+ {q:'<code>repeat(3, minmax(0, 1fr))</code> arma...', o:['3 columnas iguales','3 filas','3 colores'], e:'Va en grid-template-columns.'},
+ {q:'<code>@media (max-width: 420px)</code> se aplica cuando...', o:['La pantalla mide 420px o menos','La pantalla mide más de 420px','Siempre'], e:'max-width = hasta ese ancho.'}
+]},
+{id:'js', t:'El cerebro que manda colores', sub:'scripts.js', steps:[
+ {f:'scripts.js', l:[1,5], kid:'Busca los 3 selectores de color por su nombre (<code>#color-1</code>...) y los guarda en una lista. El <code>#</code> significa "buscá por id".', pro:'Array <code>colorInputs</code> con las referencias a los inputs, obtenidas con <code>document.querySelector</code> y selectores de id.'},
+ {f:'scripts.js', l:[7,14], kid:'Una receta para poner colores en los selectores, por ejemplo si la placa le dijera cuáles tiene. Pero <b>nadie la usa</b>.', pro:'Valida que el parámetro sea un array, toma los 3 primeros con <code>slice</code> y los asigna con <code>forEach</code>. Está definida pero nunca se llama.'},
+ {f:'scripts.js', l:[16,21], kid:'Arma un <b>paquetito</b> con los 3 colores elegidos. El <code>?.</code> quiere decir: "si existe, dame su valor; si no, no explotes".', pro:'Función <code>async</code>. Armo el objeto <code>payload</code>; el optional chaining <code>?.</code> evita un error si algún input fuera null.'},
+ {f:'scripts.js', l:[23,24], kid:'Pone un <b>cronómetro</b>: si en 2 segundos la placa no contesta, cancela el envío para no quedarse esperando.', pro:'<code>AbortController</code> con <code>setTimeout</code> de 2000 ms implementa un timeout para el fetch.'},
+ {f:'scripts.js', l:[26,33], kid:'Manda el paquete por WiFi a la placa, a la ventanilla <code>/update</code>. <code>JSON.stringify</code> convierte el paquete en texto para que pueda viajar. <code>await</code> es esperar la respuesta.', pro:'<code>fetch</code> con método POST, header <code>application/json</code>, body serializado con <code>JSON.stringify</code> y <code>signal</code> para abortar. Si <code>res.ok</code> es falso, lanzo un error.', ojo:'<code>BASE_URL</code> no está definida en ningún lado: salta un error antes de enviar nada.'},
+ {f:'scripts.js', l:[34,39], kid:'Si algo sale mal, anota "Not connected" en la consola. Y al final, <b>siempre</b>, apaga el cronómetro.', pro:'<code>try/catch/finally</code>: el catch captura cualquier error (incluido el ReferenceError por BASE_URL) y <code>finally</code> limpia el timer pase lo que pase.'},
+ {f:'scripts.js', l:[41,45], kid:'Le pone una <b>oreja</b> a cada selector: cuando terminás de elegir un color, llama a <code>enviarColores</code>.', pro:'Recorro los inputs y registro un listener del evento <code>change</code>, que se dispara al confirmar el color (el evento <code>input</code> se dispararía mientras arrastrás).'}
+], quiz:[
+ {q:'¿Para qué sirve <code>JSON.stringify</code>?', o:['Convierte el objeto en texto JSON','Convierte un color a número','Conecta el WiFi'], e:'Por la red viaja texto.'},
+ {q:'¿Cuándo se dispara el evento <code>change</code> de un input color?', o:['Al confirmar el color elegido','Cada milisegundo','Al cargar la página'], e:'input se dispara mientras se mueve; change al confirmar.'},
+ {q:'Si la placa no responde en 2 segundos...', o:['El AbortController cancela el fetch','La página se recarga','Espera para siempre'], e:'El setTimeout llama a controller.abort().'}
+]}
+];
+
+/* ---------- bugs ---------- */
+const BUGS = [
+ {parts:[['main.py',49,51]], ok:[51], p:'El navegador pide la página principal y el servidor falla. ¿Qué línea tiene el error?', e:'Pide <code>index.html</code>, pero en el repo el archivo se llama <code>page.html</code>.', fix:['python','return send_file("page.html")']},
+ {parts:[['page.html',9,9],['main.py',57,59]], ok:[57,59], p:'El JavaScript nunca llega al celular. ¿Dónde está la diferencia de nombres?', e:'El HTML pide <code>scripts.js</code> (con s), pero la ruta y el archivo de la ruta dicen <code>script.js</code>. Respuesta: 404.', fix:['python','@app.route("/scripts.js")\nasync def js(request):\n    return send_file("scripts.js")']},
+ {parts:[['scripts.js',26,28]], ok:[27], p:'En la consola aparece "Not connected" siempre, aunque la placa esté prendida. ¿Qué línea lo provoca?', e:'<code>BASE_URL</code> nunca se declaró: salta un ReferenceError y el catch lo tapa.', fix:['javascript','// al principio de scripts.js\nconst BASE_URL = ""; // vacío = la misma placa que mandó la página']},
+ {parts:[['main.py',61,62],['scripts.js',27,28]], ok:[61], p:'El JS manda los colores con POST y la placa los rechaza. ¿Qué línea hay que cambiar?', e:'Sin <code>methods</code>, una ruta de Microdot solo acepta GET. Responde 405, método no permitido.', fix:['python','@app.route("/update", methods=["POST"])']},
+ {parts:[['main.py',61,68]], ok:[63,64,66], p:'El pedido llega a /update pero el LED sigue con los mismos colores. ¿Qué parte no hace su trabajo?', e:'Solo imprime la request; nunca lee el JSON ni guarda los colores en la lista.', fix:['python','datos = request.json\ncolores[0] = datos["color1"]\ncolores[1] = datos["color2"]\ncolores[2] = datos["color3"]\nreturn "OK"']},
+ {parts:[['main.py',35,36],['main.py',68,70]], ok:[70], p:'El LED nunca cambia de color solo. ¿Qué línea arranca algo que no termina nunca y deja afuera al ciclo?', e:'<code>app.run()</code> bloquea y <code>actualizar_ciclo()</code> nunca se llama. Hay que correr el ciclo como tarea en paralelo.', fix:['python','import asyncio\n\nasync def ciclo():\n    while True:\n        actualizar_ciclo()\n        await asyncio.sleep_ms(50)\n\nasync def main():\n    establecer_color(colores[0])\n    asyncio.create_task(ciclo())\n    await app.start_server(port=80)\n\nasyncio.run(main())']},
+ {parts:[['boot.py',8,9]], ok:[9], p:'Problema de seguridad: ¿qué línea no debería estar subida a GitHub?', e:'La contraseña del WiFi quedó pública en el repositorio.', fix:['python','# secretos.py (no se sube al repo)\nPASSWORD = "..."\n\n# boot.py\nfrom secretos import PASSWORD']},
+ {parts:[['boot.py',15,17]], ok:[16], p:'Si el WiFi no existe, la placa queda colgada para siempre. ¿En qué línea?', e:'El while no tiene tiempo límite.', fix:['python','inicio = time.ticks_ms()\nwhile not wlan.isconnected():\n    if time.ticks_diff(time.ticks_ms(), inicio) > 15000:\n        print("No se pudo conectar")\n        break']},
+ {parts:[['boot.py',5,6]], ok:[5], p:'Detalle fino: la idea era silenciar los mensajes del sistema. ¿Qué línea hace lo contrario?', e:'Según la documentación de MicroPython para ESP32, <code>osdebug(0)</code> activa todos los mensajes; para dejarlos al mínimo es <code>None</code>.', fix:['python','esp.osdebug(None)']}
+];
+
+/* ---------- parcial y oral ---------- */
+const EXTRA = [
+ {q:'¿Qué método HTTP usa el JS para mandar los colores?', o:['POST','GET','DELETE'], e:'fetch con method: "POST".'},
+ {q:'¿En qué formato viajan los colores?', o:['JSON','CSV','Una imagen'], e:'Content-Type: application/json y JSON.stringify.'},
+ {q:'¿Qué devuelve <code>wlan.ifconfig()[0]</code>?', o:['La IP de la placa','El nombre de la red','La contraseña'], e:'La tupla es (IP, máscara, gateway, DNS).'},
+ {q:'¿Qué error salta al llamar a <code>enviarColores</code>?', o:['ReferenceError: BASE_URL is not defined','SyntaxError','Ninguno'], e:'La variable nunca se declaró.'},
+ {q:'¿Por qué el LED no recorre los colores?', o:['actualizar_ciclo() nunca se llama','Porque falta un import de PWM','Porque el CSS está mal'], e:'Está definida pero no se ejecuta, y app.run bloquea.'},
+ {q:'¿Cuántos valores distintos acepta <code>duty_u16</code>?', o:['65536 (de 0 a 65535)','256','1000'], e:'16 bits = 2¹⁶ valores.'},
+ {q:'¿Qué hace <code>position: fixed</code>?', o:['Deja el elemento fijo aunque hagas scroll','Lo centra','Lo esconde'], e:'Se ubica respecto de la ventana.'},
+ {q:'¿Qué problema de seguridad tiene boot.py?', o:['La contraseña del WiFi está publicada en GitHub','Usa el puerto 80','Importa gc'], e:'Los secretos no se suben al repositorio.'},
+ {q:'¿Por qué se usa <code>ticks_diff</code> en vez de restar?', o:['Maneja bien cuando el contador da la vuelta','Es más corto de escribir','Convierte a segundos'], e:'ticks_ms se reinicia al llegar a su máximo.'},
+ {q:'¿Qué hace <code>controller.abort()</code>?', o:['Cancela el fetch en curso','Apaga la placa','Borra los colores'], e:'Se dispara a los 2000 ms.'}
+];
+const ORAL = [
+ {q:'Contame en una frase qué hace tu proyecto.', a:'Es un controlador de LED RGB: el ESP32 se conecta al WiFi, sirve una página web donde se eligen 3 colores, y la placa debería recorrerlos en ciclo cada 2 segundos usando PWM.'},
+ {q:'¿Por qué tenés boot.py y main.py?', a:'MicroPython ejecuta boot.py al arrancar y después main.py. En boot.py conecto el WiFi; en main.py controlo el LED y levanto el servidor web.'},
+ {q:'¿Cómo controlás el brillo de cada color?', a:'Con PWM a 1000 Hz en los pines 25, 26 y 27. El duty cycle de 16 bits va de 0 a 65535; convierto el valor de 0 a 255 multiplicándolo por 257.'},
+ {q:'¿Cómo pasás de "#ff8800" a números?', a:'Saco el numeral con replace, valido que queden 6 caracteres, separo de a dos con slicing y convierto cada par con int(texto, 16). Queda 255, 136 y 0.'},
+ {q:'¿Por qué no usaste time.sleep(2) para el ciclo?', a:'Porque sleep bloquea la placa y no podría atender pedidos web. Con ticks_ms y ticks_diff pregunto si pasaron 2 segundos sin frenar nada, y ticks_diff maneja el desborde del contador.'},
+ {q:'¿Cómo se comunican la página y la placa?', a:'Por HTTP. El navegador pide la página, el CSS y el JS con GET. Cuando cambio un color, el JS manda un POST a /update con los tres colores en JSON usando fetch.'},
+ {q:'¿Qué es Microdot y qué hace el @?', a:'Microdot es un framework web chico para MicroPython. @app.route es un decorador que asocia una URL con la función que la responde.'},
+ {q:'¿Para qué está el AbortController?', a:'Es un timeout: si la placa no responde en 2 segundos, se cancela el fetch y no queda colgado. En finally limpio el timer.'},
+ {q:'¿Para qué usás global en actualizar_ciclo?', a:'Porque reasigno indice y ultimo_cambio, que son variables del módulo. Sin global, Python las tomaría como locales y fallaría.'},
+ {q:'¿Funciona el proyecto?', a:'La estructura está completa, pero encontramos errores: nombres de archivo distintos entre el servidor y el HTML, BASE_URL sin definir, la ruta /update que no acepta POST ni guarda los colores, y actualizar_ciclo que nunca se ejecuta. Sabemos cómo arreglar cada uno.'},
+ {q:'¿Qué mejorarías?', a:'Arreglar esos errores, sacar la contraseña del repo, ponerle tiempo límite a la conexión WiFi, mostrar en la página si el ESP32 está conectado y validar en el servidor los colores que llegan.'},
+ {q:'¿Qué hace defer en la etiqueta script?', a:'Hace que el JS se ejecute cuando el HTML ya fue leído completo, así querySelector encuentra los inputs de color.'}
+];
+
+/* ---------- guardado ---------- */
+const KEY = 'misionLed.v1';
+let save = {stars:{}, bugs:0, exam:0};
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.stars) save = Object.assign(save, s); } catch (e) {}
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
+
+/* ---------- vistas ---------- */
+function show(v) {
+  for (const s of document.querySelectorAll('.view')) s.hidden = s.id !== v;
+  window.scrollTo(0, 0);
+  if (v === 'home') renderLevels();
+}
+document.addEventListener('click', ev => {
+  const g = ev.target.closest('[data-go]');
+  if (!g) return;
+  const v = g.dataset.go;
+  if (v === 'bugs') startBugs(); else if (v === 'exam') startExam(); else if (v === 'oral') startOral(); else { stopTimer(); show(v); }
+});
+
+function codeBlock(parts, click) {
+  return parts.map(([f, a, b]) => {
+    const N = LN[f].length, from = click ? a : Math.max(1, a - 2), to = click ? b : Math.min(N, b + 2);
+    let rows = '';
+    for (let k = from; k <= to; k++) {
+      const t = LN[f][k - 1] || '', h = hl(t, LANG[f]) || ' ';
+      rows += click
+        ? '<button class="ln" data-n="' + k + '" data-f="' + f + '"><span class="no">' + k + '</span><code>' + h + '</code></button>'
+        : '<div class="ln' + (k >= a && k <= b ? ' on' : '') + '"><span class="no">' + k + '</span><code>' + h + '</code></div>';
+    }
+    return '<figure class="code"><figcaption>' + f + '</figcaption><div class="rows">' + rows + '</div></figure>';
+  }).join('');
+}
+const progBar = (el, n, i) => { el.innerHTML = Array.from({length: n}, (_, k) => '<i class="' + (k <= i ? 'on' : '') + '"></i>').join(''); };
+const starStr = n => '★'.repeat(n) + '<i>' + '★'.repeat(3 - n) + '</i>';
+
+function renderLevels() {
+  let tot = 0;
+  $('#levels').innerHTML = LEVELS.map((L, i) => {
+    const s = save.stars[L.id] || 0; tot += s;
+    return '<button class="lv" data-lv="' + i + '"><span class="lvn">' + (i + 1) + '</span><span><b>' + L.t + '</b><small>' + L.sub + ' · ' + L.steps.length + ' pasos</small></span><span class="stars" aria-label="' + s + ' de 3 estrellas">' + starStr(s) + '</span></button>';
+  }).join('');
+  $('#totStars').textContent = tot;
+}
+$('#levels').addEventListener('click', ev => { const b = ev.target.closest('[data-lv]'); if (b) openLevel(+b.dataset.lv); });
+
+/* ---------- nivel ---------- */
+let cur = null;
+function openLevel(i) {
+  const L = LEVELS[i];
+  cur = {i, L, step: 0, q: 0, ok: 0, phase: 'steps', qs: L.quiz.map(q => Object.assign({}, q, {_o: shuffle(q.o)}))};
+  $('#lvTitle').textContent = 'Nivel ' + (i + 1) + ': ' + L.t;
+  show('level'); renderStep();
+}
+function renderStep() {
+  const L = cur.L, S = L.steps[cur.step], n = L.steps.length;
+  progBar($('#lvProg'), n + 1, cur.step);
+  $('#lvBody').innerHTML = codeBlock([[S.f, S.l[0], S.l[1]]]) +
+    '<div class="say"><svg aria-hidden="true"><use href="#chispa"/></svg><p>' + S.kid + '</p></div>' +
+    '<div class="profe"><b>Para decir en el parcial</b><p>' + S.pro + '</p></div>' +
+    (S.ojo ? '<div class="ojo"><b>Ojo</b><p>' + S.ojo + '</p></div>' : '') +
+    (S.w ? '<div class="wid" id="wid"></div>' : '');
+  if (S.w) WIDGETS[S.w]($('#wid'));
+  $('#lvNav').innerHTML = '<button class="btn" id="prev"' + (cur.step ? '' : ' disabled') + '>Anterior</button><span class="small" style="align-self:center">Paso ' + (cur.step + 1) + ' de ' + n + '</span><button class="btn main" id="next">' + (cur.step === n - 1 ? 'A las preguntas' : 'Siguiente') + '</button>';
+  const r = $('#lvBody .ln.on'); if (r) r.scrollIntoView({block: 'nearest'});
+  window.scrollTo(0, 0);
+}
+function renderQuiz() {
+  const Q = cur.qs[cur.q];
+  progBar($('#lvProg'), cur.L.steps.length + 1, cur.L.steps.length);
+  $('#lvBody').innerHTML = '<div class="quiz"><p class="qn">Pregunta ' + (cur.q + 1) + ' de ' + cur.qs.length + '</p><h3>' + Q.q + '</h3><div class="opts">' +
+    Q._o.map((o, k) => '<button class="opt" data-k="' + k + '">' + o + '</button>').join('') + '</div><div id="fb"></div></div>';
+  $('#lvNav').innerHTML = '';
+}
+function answer(btn, Q, onNext, box) {
+  if (Q._done) return; Q._done = true;
+  const good = Q._o[+btn.dataset.k] === Q.o[0];
+  for (const b of box.querySelectorAll('.opt')) { if (Q._o[+b.dataset.k] === Q.o[0]) b.classList.add('right'); b.disabled = true; }
+  if (!good) btn.classList.add('wrong');
+  box.querySelector('#fb').innerHTML = '<div class="fb ' + (good ? 'r' : 'w') + '"><b>' + (good ? '¡Bien!' : 'Casi.') + '</b> ' + Q.e + '</div>';
+  return good;
+}
+$('#lvBody').addEventListener('click', ev => {
+  const b = ev.target.closest('.opt');
+  if (!b || !cur || cur.phase !== 'quiz') return;
+  const Q = cur.qs[cur.q];
+  const g = answer(b, Q, null, $('#lvBody'));
+  if (g === undefined) return;
+  if (g) cur.ok++;
+  $('#lvNav').innerHTML = '<button class="btn main" id="qnext">' + (cur.q === cur.qs.length - 1 ? 'Ver resultado' : 'Siguiente pregunta') + '</button>';
+});
+$('#lvNav').addEventListener('click', ev => {
+  const id = ev.target.id;
+  if (id === 'prev' && cur.step > 0) { cur.step--; renderStep(); }
+  else if (id === 'next') { if (cur.step < cur.L.steps.length - 1) { cur.step++; renderStep(); } else { cur.phase = 'quiz'; renderQuiz(); } }
+  else if (id === 'qnext') { if (cur.q < cur.qs.length - 1) { cur.q++; renderQuiz(); } else finishLevel(); }
+  else if (id === 'again') openLevel(cur.i);
+  else if (id === 'nextlv') openLevel(cur.i + 1);
+});
+function finishLevel() {
+  const s = cur.ok, id = cur.L.id;
+  save.stars[id] = Math.max(save.stars[id] || 0, s); persist();
+  const msg = s === 3 ? '¡Perfecto! Este archivo ya lo podés defender.' : s === 2 ? 'Muy bien. Repasá el paso que fallaste.' : 'Volvé a recorrer los pasos y probá de nuevo.';
+  $('#lvBody').innerHTML = '<div class="res"><div class="big" aria-label="' + s + ' de 3 estrellas">' + starStr(s) + '</div><h3>' + msg + '</h3><p class="small">Mejor marca en este nivel: ' + save.stars[id] + ' de 3.</p></div>';
+  const last = cur.i === LEVELS.length - 1;
+  $('#lvNav').innerHTML = '<button class="btn" id="again">Repetir nivel</button>' + (last ? '<button class="btn main" data-go="bugs">Ir a Cazar bugs</button>' : '<button class="btn main" id="nextlv">Nivel ' + (cur.i + 2) + '</button>');
+}
+
+/* ---------- simuladores dentro de los pasos ---------- */
+const WIDGETS = {
+  pwm(el) {
+    const ch = [['r', 'Rojo', '#ff3b30', 25, 255], ['g', 'Verde', '#22c55e', 26, 136], ['b', 'Azul', '#3b82f6', 27, 0]];
+    el.innerHTML = '<h4>Probalo: mové cada canal</h4><div class="pwmrow"><div>' + ch.map(([k, n, c, p, v]) =>
+      '<label class="sl" for="pw-' + k + '"><span>' + n + ' · pin ' + p + '</span><output id="po-' + k + '"></output><input type="range" min="0" max="255" value="' + v + '" id="pw-' + k + '" style="accent-color:' + c + '"></label><div class="wave" id="pv-' + k + '"></div>').join('') +
+      '</div><div><div class="ledbig" id="pled"></div><p class="small" style="text-align:center;margin:6px 0 0">Así se ve el LED</p></div></div><p class="small">La onda muestra cuánto tiempo está prendido cada canal en cada vueltita.</p>';
+    const up = () => {
+      const v = ch.map(([k, , c]) => { const x = +$('#pw-' + k).value, on = (24 * x / 255).toFixed(1);
+        $('#po-' + k).textContent = x + ' × 257 = ' + (x * 257);
+        $('#pv-' + k).style.background = 'repeating-linear-gradient(90deg,' + c + ' 0 ' + on + 'px,transparent ' + on + 'px 24px)';
+        return x; });
+      const col = 'rgb(' + v.join(',') + ')';
+      $('#pled').style.background = col; $('#pled').style.boxShadow = '0 0 34px ' + col;
+    };
+    el.addEventListener('input', up); up();
+  },
+  hex(el) {
+    el.innerHTML = '<h4>Probalo: traducí un color</h4><div class="row"><input type="color" id="hx" value="#ff8800" aria-label="Elegir color" style="width:52px;height:44px;border:0;background:none"><input class="txt" id="hxt" value="#ff8800" aria-label="Escribir color en hexadecimal" maxlength="9"></div><div id="hxo"></div>';
+    const dig = '0123456789abcdef';
+    const up = src => {
+      const raw = src === 'c' ? $('#hx').value : $('#hxt').value.trim().toLowerCase();
+      if (src === 'c') $('#hxt').value = raw;
+      const h = raw.replace('#', '');
+      const bad = h.length !== 6 || /[^0-9a-f]/.test(h);
+      if (bad) { $('#hxo').innerHTML = '<div class="out"><span class="e">' + (h.length !== 6 ? 'ValueError: Color invalido' : 'ValueError: letra que no es hexadecimal') + '</span><br>quedaron ' + h.length + ' caracteres: "' + esc(h) + '"</div>'; return; }
+      if (src === 't') $('#hx').value = '#' + h;
+      const names = [['r', 'Rojo [0:2]', '#e5382f'], ['g', 'Verde [2:4]', '#16a34a'], ['b', 'Azul [4:6]', '#2f6fe0']];
+      const vals = [0, 2, 4].map(i => dig.indexOf(h[i]) * 16 + dig.indexOf(h[i + 1]));
+      $('#hxo').innerHTML = '<div class="chips">' + names.map(([, n, c], i) => { const p = h.substr(i * 2, 2), a = dig.indexOf(p[0]), b = dig.indexOf(p[1]);
+        return '<div class="chip"><span style="color:' + c + '">' + n + '</span><b>' + p + '</b><small>' + a + '×16 + ' + b + ' = ' + vals[i] + '</small></div>'; }).join('') +
+        '</div><div class="out">convertir_color("#' + h + '") <span class="k">→ (' + vals.join(', ') + ')</span></div>';
+    };
+    $('#hx').addEventListener('input', () => up('c'));
+    $('#hxt').addEventListener('input', () => up('t'));
+    up('c');
+  },
+  mod(el) {
+    const cols = ['#0000ff', '#ff0000', '#ffff00'];
+    let i = 0;
+    el.innerHTML = '<h4>Probalo: la calesita del %</h4><div class="dots" id="md"></div><div class="out" id="mo"></div><div class="row" style="margin-top:10px"><button class="btn main" id="mb" style="margin:0">Pasaron 2 segundos</button></div>';
+    const draw = (prev) => {
+      $('#md').innerHTML = cols.map((c, k) => '<div class="' + (k === i ? 'on' : '') + '"><i style="background:' + c + '"></i>[' + k + ']</div>').join('');
+      $('#mo').innerHTML = prev === undefined ? 'indice = 0 <span class="k">→ colores[0] = "' + cols[0] + '"</span>' : 'indice = (' + prev + ' + 1) % 3 = ' + (prev + 1) + ' % 3 = <span class="k">' + i + '</span>';
+    };
+    $('#mb').addEventListener('click', () => { const p = i; i = (i + 1) % cols.length; draw(p); });
+    draw();
+  },
+  routes(el) {
+    const R = [
+      ['GET /', 'Falla', 'La ruta existe, pero <code>send_file("index.html")</code> busca un archivo que en el repo se llama page.html.'],
+      ['GET /style.css', 'Anda', 'La ruta <code>/style.css</code> existe y el archivo también. Llega la ropa de la página.'],
+      ['GET /scripts.js', 'Falla', 'No hay ninguna ruta <code>/scripts.js</code> (solo <code>/script.js</code>): el mozo contesta 404, no encontrado.'],
+      ['POST /update', 'Falla', 'La ruta existe pero solo acepta GET: contesta 405, método no permitido.']
+    ];
+    el.innerHTML = '<h4>Probalo: pedile cosas al mozo</h4><p class="small" style="margin:0 0 8px">Así se portan las rutas con el código como está en el repo.</p><div class="reqs">' + R.map((r, k) => '<button data-r="' + k + '">' + r[0] + '</button>').join('') + '</div><div id="ro" class="out">Tocá un pedido.</div>';
+    el.addEventListener('click', ev => { const b = ev.target.closest('[data-r]'); if (!b) return; const r = R[+b.dataset.r];
+      $('#ro').innerHTML = r[0] + ' → <span class="' + (r[1] === 'Anda' ? 'k' : 'e') + '">' + r[1] + '</span><br>' + r[2]; });
+  }
+};
+
+/* ---------- cazar bugs ---------- */
+let bg = null;
+function startBugs() { stopTimer(); bg = {i: 0, first: 0, tries: 0, done: false}; show('bugs'); renderBug(); }
+function renderBug() {
+  const B = BUGS[bg.i];
+  progBar($('#bgProg'), BUGS.length, bg.i);
+  bg.tries = 0; bg.done = false;
+  $('#bgBody').innerHTML = '<div class="say"><svg aria-hidden="true"><use href="#chispa"/></svg><p><b>Ronda ' + (bg.i + 1) + ' de ' + BUGS.length + '.</b> ' + B.p + '</p></div>' + codeBlock(B.parts, true) + '<div id="bfb"></div>';
+  $('#bgNav').innerHTML = '<span class="small">Bugs encontrados al primer intento: ' + bg.first + '</span>';
+}
+$('#bgBody').addEventListener('click', ev => {
+  const l = ev.target.closest('button.ln'); if (!l || bg.done) return;
+  const B = BUGS[bg.i], n = +l.dataset.n;
+  const fileOk = B.parts.some(p => p[0] === l.dataset.f && B.ok.includes(n) && n >= p[1] && n <= p[2]) && (B.parts.length === 1 || B.parts.find(p => B.ok.includes(n) && n >= p[1] && n <= p[2])[0] === l.dataset.f);
+  bg.tries++;
+  if (fileOk) {
+    bg.done = true; if (bg.tries === 1) bg.first++;
+    l.classList.add('hit');
+    $('#bfb').innerHTML = '<div class="profe"><b>¡Lo encontraste!</b><p>' + B.e + '</p></div><figure class="code" style="margin-top:12px"><figcaption>Así se arregla</figcaption><div class="rows">' + B.fix[1].split('\n').map(t => '<div class="ln on"><span class="no"></span><code>' + (hl(t, B.fix[0]) || ' ') + '</code></div>').join('') + '</div></figure>';
+    $('#bgNav').innerHTML = '<span class="small">Al primer intento: ' + bg.first + ' de ' + (bg.i + 1) + '</span><button class="btn main" id="bnext">' + (bg.i === BUGS.length - 1 ? 'Ver resultado' : 'Siguiente bug') + '</button>';
+  } else {
+    l.classList.add('miss');
+    if (bg.tries >= 2) {
+      for (const x of $('#bgBody').querySelectorAll('button.ln')) if (B.ok.includes(+x.dataset.n) && B.parts.some(p => p[0] === x.dataset.f && +x.dataset.n >= p[1] && +x.dataset.n <= p[2])) x.classList.add('hit');
+      bg.done = true;
+      $('#bfb').innerHTML = '<div class="ojo"><b>Era la marcada en verde</b><p>' + B.e + '</p></div><figure class="code" style="margin-top:12px"><figcaption>Así se arregla</figcaption><div class="rows">' + B.fix[1].split('\n').map(t => '<div class="ln on"><span class="no"></span><code>' + (hl(t, B.fix[0]) || ' ') + '</code></div>').join('') + '</div></figure>';
+      $('#bgNav').innerHTML = '<span class="small">Al primer intento: ' + bg.first + ' de ' + (bg.i + 1) + '</span><button class="btn main" id="bnext">' + (bg.i === BUGS.length - 1 ? 'Ver resultado' : 'Siguiente bug') + '</button>';
+    } else $('#bfb').innerHTML = '<div class="fb w"><b>Esa no.</b> Te queda un intento.</div>';
+  }
+});
+$('#bgNav').addEventListener('click', ev => {
+  if (ev.target.id === 'bnext') {
+    if (bg.i < BUGS.length - 1) { bg.i++; renderBug(); window.scrollTo(0, 0); }
+    else {
+      save.bugs = Math.max(save.bugs, bg.first); persist();
+      progBar($('#bgProg'), BUGS.length, BUGS.length);
+      $('#bgBody').innerHTML = '<div class="res"><h3>' + bg.first + ' de ' + BUGS.length + ' al primer intento</h3><p>Mejor marca: ' + save.bugs + '. En la defensa, decí qué falla, por qué y cómo lo arreglarías: eso vale más que esconderlo.</p></div>';
+      $('#bgNav').innerHTML = '<button class="btn" id="brestart">Jugar de nuevo</button><button class="btn main" data-go="exam">Modo parcial</button>';
+    }
+  } else if (ev.target.id === 'brestart') startBugs();
+});
+
+/* ---------- modo parcial ---------- */
+let ex = null, timerId = 0;
+const T = 25;
+function stopTimer() { clearInterval(timerId); timerId = 0; }
+function startExam() {
+  stopTimer();
+  const bank = LEVELS.flatMap(L => L.quiz).concat(EXTRA);
+  ex = {qs: shuffle(bank).slice(0, 12).map(q => Object.assign({}, q, {_o: shuffle(q.o), _done: false})), i: 0, ok: 0, miss: []};
+  show('exam'); renderExam();
+}
+function renderExam() {
+  const Q = ex.qs[ex.i];
+  progBar($('#exProg'), ex.qs.length, ex.i);
+  $('#exBody').innerHTML = '<div class="quiz"><p class="qn">Pregunta ' + (ex.i + 1) + ' de ' + ex.qs.length + ' · correctas: ' + ex.ok + '</p><div class="timer"><i id="tbar"></i></div><h3>' + Q.q + '</h3><div class="opts">' +
+    Q._o.map((o, k) => '<button class="opt" data-k="' + k + '">' + o + '</button>').join('') + '</div><div id="fb"></div><div class="nav" id="exNav" style="padding:12px 0 0"></div></div>';
+  let left = T * 10; stopTimer();
+  timerId = setInterval(() => {
+    left--; const bar = $('#tbar'); if (bar) bar.style.width = (left / (T * 10) * 100) + '%';
+    if (left <= 0) { stopTimer(); timeUp(); }
+  }, 100);
+}
+function exNext() { $('#exNav').innerHTML = '<button class="btn main" id="exn">' + (ex.i === ex.qs.length - 1 ? 'Ver nota' : 'Siguiente') + '</button>'; }
+function timeUp() {
+  const Q = ex.qs[ex.i]; if (Q._done) return; Q._done = true;
+  for (const b of $('#exBody').querySelectorAll('.opt')) { if (Q._o[+b.dataset.k] === Q.o[0]) b.classList.add('right'); b.disabled = true; }
+  $('#fb').innerHTML = '<div class="fb w"><b>Se acabó el tiempo.</b> ' + Q.e + '</div>';
+  ex.miss.push(Q); exNext();
+}
+$('#exBody').addEventListener('click', ev => {
+  const b = ev.target.closest('.opt');
+  if (b) { const Q = ex.qs[ex.i]; const g = answer(b, Q, null, $('#exBody')); if (g === undefined) return; stopTimer(); if (g) ex.ok++; else ex.miss.push(Q); exNext(); return; }
+  if (ev.target.id === 'exn') { if (ex.i < ex.qs.length - 1) { ex.i++; renderExam(); } else endExam(); }
+  else if (ev.target.id === 'exr') startExam();
+});
+function endExam() {
+  stopTimer();
+  const nota = Math.round(ex.ok / ex.qs.length * 10);
+  save.exam = Math.max(save.exam, nota); persist();
+  progBar($('#exProg'), ex.qs.length, ex.qs.length);
+  $('#exBody').innerHTML = '<div class="res"><h3>Nota: ' + nota + ' / 10</h3><p>' + ex.ok + ' de ' + ex.qs.length + ' correctas. Mejor nota: ' + save.exam + '.</p></div>' +
+    (ex.miss.length ? '<h3 style="font-size:20px">Para repasar</h3><div class="review">' + ex.miss.map(q => '<div><b>' + q.q + '</b><br>Respuesta: ' + q.o[0] + '. ' + q.e + '</div>').join('') + '</div>' : '') +
+    '<div class="nav" style="padding:16px 0 0"><button class="btn" data-go="home">Mapa</button><button class="btn main" id="exr">Otro parcial</button></div>';
+}
+
+/* ---------- defensa oral ---------- */
+let orl = null;
+function startOral(only) { stopTimer(); orl = {list: only || shuffle(ORAL), i: 0, open: false, bad: []}; show('oral'); renderOral(); }
+function renderOral() {
+  const C = orl.list[orl.i];
+  progBar($('#orProg'), orl.list.length, orl.i);
+  $('#orBody').innerHTML = '<div class="card"><p class="qn">El profe pregunta (' + (orl.i + 1) + ' de ' + orl.list.length + ')</p><h3>' + C.q + '</h3>' +
+    (orl.open ? '<div class="ans">' + C.a + '</div>' : '<p class="small">Contestalo en voz alta, como si estuvieras frente al profe. Después mirá la respuesta modelo.</p>') + '</div>' +
+    '<div class="nav" style="padding:0">' + (orl.open ? '<button class="btn" id="obad">A repasar</button><button class="btn main" id="ogood">Lo sabía</button>' : '<button class="btn main" id="oshow">Mostrar respuesta</button>') + '</div>';
+}
+$('#orBody').addEventListener('click', ev => {
+  const id = ev.target.id;
+  if (id === 'oshow') { orl.open = true; renderOral(); return; }
+  if (id === 'obad' || id === 'ogood') {
+    if (id === 'obad') orl.bad.push(orl.list[orl.i]);
+    if (orl.i < orl.list.length - 1) { orl.i++; orl.open = false; renderOral(); }
+    else {
+      progBar($('#orProg'), orl.list.length, orl.list.length);
+      $('#orBody').innerHTML = '<div class="res"><h3>' + (orl.list.length - orl.bad.length) + ' de ' + orl.list.length + ' las sabías</h3><p>' + (orl.bad.length ? 'Repasá las que marcaste hasta poder decirlas sin mirar.' : 'Listo para la defensa.') + '</p></div><div class="nav" style="padding:0"><button class="btn" data-go="home">Mapa</button>' +
+        (orl.bad.length ? '<button class="btn main" id="orep">Repasar ' + orl.bad.length + '</button>' : '<button class="btn main" id="oall">Otra vuelta</button>') + '</div>';
+    }
+  }
+  if (id === 'orep') startOral(orl.bad.slice());
+  if (id === 'oall') startOral();
+});
+
+/* ---------- simulador de la protoboard ---------- */
+const FAILS = [
+  {st: 1, t: 'La página no carga', m: 'El celular pide <code>/</code> y el servidor busca <code>index.html</code>, pero el archivo se llama <code>page.html</code>.', fix: 'return send_file("page.html")'},
+  {st: 2, t: 'El JavaScript no llega', m: 'El HTML pide <code>scripts.js</code> (con s), pero la ruta es <code>/script.js</code> (sin s). El mozo contesta 404.', fix: '@app.route("/scripts.js")\nasync def js(request):\n    return send_file("scripts.js")'},
+  {st: 2, t: 'BASE_URL no existe', m: 'El fetch usa una variable que nunca se declaró. Salta un ReferenceError, el catch lo atrapa y solo dice "Not connected".', fix: 'const BASE_URL = "";  // en scripts.js'},
+  {st: 4, t: 'La placa rechaza el POST', m: 'El JS manda POST, pero <code>@app.route("/update")</code> sin <code>methods</code> solo acepta GET. Responde 405.', fix: '@app.route("/update", methods=["POST"])'},
+  {st: 4, t: 'Los colores se pierden', m: 'La función <code>update</code> solo hace <code>print(request)</code>: nunca guarda los colores en la lista.', fix: 'datos = request.json\ncolores[0] = datos["color1"]  # y así con 2 y 3'},
+  {st: 5, t: 'El LED nunca cambia', m: '<code>actualizar_ciclo()</code> está escrita pero nadie la llama, y <code>app.run()</code> se queda atendiendo para siempre.', fix: 'asyncio.create_task(ciclo())  # ciclo llama a actualizar_ciclo()'}
+];
+const wire = $('#wireTop'), tok = $('#token');
+const total = wire.getTotalLength();
+const stPos = [[48, 72], [140, 72], [228, 72], [345, 120], [196, 166], [70, 166]];
+const stLen = stPos.map(([x, y]) => { let best = 0, bd = 1e9; for (let s = 0; s <= 240; s++) { const L = total * s / 240, p = wire.getPointAtLength(L), d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; best = L; } } return best; });
+stLen[5] = total;
+let mode = 'ideal', fixed = 0, anim = 0, cyc = 0, cycI = 0;
+const picks = () => [$('#c1').value, $('#c2').value, $('#c3').value];
+function setLed(c) { $('#ledBody').setAttribute('fill', c); $('#ledGlow').style.color = c; $('#chispaBoard').style.color = c === '#3a3d46' ? '#ff2b2b' : c; }
+function syncPhone() { const p = picks(); ['ph1', 'ph2', 'ph3'].forEach((id, k) => $('#' + id).setAttribute('fill', p[k])); }
+function startCycle() {
+  clearInterval(cyc); cycI = 0; setLed(picks()[0]);
+  cyc = setInterval(() => { cycI = (cycI + 1) % 3; setLed(picks()[cycI]); }, 2000);
+}
+function stopCycle() { clearInterval(cyc); setLed('#3a3d46'); }
+function status(cls, html) { const s = $('#simStatus'); s.className = 'status ' + cls; s.innerHTML = html; }
+const fixChips = () => '<div class="fixes">' + FAILS.map((f, k) => '<span class="' + (k < fixed ? 'ok' : '') + '">' + (k < fixed ? '✓ ' : '') + 'Error ' + (k + 1) + '</span>').join('') + '</div>';
+function travel(toLen, done) {
+  cancelAnimationFrame(anim);
+  tok.setAttribute('opacity', '1');
+  if (reduce) { const p = wire.getPointAtLength(toLen); tok.setAttribute('cx', p.x); tok.setAttribute('cy', p.y); done(); return; }
+  const t0 = performance.now(), dur = 300 + toLen * 2.2;
+  const stepF = now => {
+    const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2, p = wire.getPointAtLength(toLen * e);
+    tok.setAttribute('cx', p.x); tok.setAttribute('cy', p.y);
+    if (k < 1) anim = requestAnimationFrame(stepF); else done();
+  };
+  anim = requestAnimationFrame(stepF);
+}
+function send() {
+  syncPhone();
+  const limit = mode === 'ideal' ? FAILS.length : fixed;
+  if (limit >= FAILS.length) {
+    tok.setAttribute('fill', '#22c55e');
+    status('', '<p>Los colores viajan por el cable...</p>');
+    travel(stLen[5], () => {
+      startCycle();
+      status('good', '<h3>¡Llegó!</h3><p>El LED recorre tus 3 colores cada 2 segundos: <code>actualizar_ciclo()</code> avanza el índice con <code>%</code> y <code>establecer_color()</code> pone el PWM.</p>' + (mode === 'repo' ? fixChips() + '<p class="small">Arreglaste los 6 errores. Ahora repasá cada uno en el modo Cazar bugs.</p>' : '<p class="small">Así debería andar. Tocá "Probar el código del repo" para ver qué pasa con el código real.</p>'));
+    });
+    return;
+  }
+  const F = FAILS[fixed];
+  stopCycle(); tok.setAttribute('fill', '#ff2b2b');
+  status('', '<p>Los colores viajan por el cable...</p>');
+  travel(stLen[F.st], () => {
+    status('bad', '<h3>Error ' + (fixed + 1) + ' de ' + FAILS.length + ': ' + F.t + '</h3><p>' + F.m + '</p><pre>' + esc(F.fix) + '</pre><button class="go" id="fixit">Arreglarlo y volver a mandar</button>' + fixChips());
+  });
+}
+$('#simStatus').addEventListener('click', ev => { if (ev.target.id === 'fixit') { fixed++; send(); } });
+$('#send').addEventListener('click', send);
+for (const id of ['c1', 'c2', 'c3']) $('#' + id).addEventListener('input', syncPhone);
+function setMode(m) {
+  mode = m; fixed = 0; cancelAnimationFrame(anim); tok.setAttribute('opacity', '0');
+  $('#mIdeal').setAttribute('aria-pressed', m === 'ideal'); $('#mRepo').setAttribute('aria-pressed', m === 'repo');
+  if (m === 'ideal') { startCycle(); status('good', '<h3>Así debería andar</h3><p>Elegís 3 colores en el celular, viajan por WiFi hasta el ESP32 y el LED los recorre cada 2 segundos. Probá cambiar los colores y tocar <b>Mandar colores</b>.</p>'); }
+  else { stopCycle(); status('bad', '<h3>El código real del repo</h3><p>El LED arranca apagado: nadie llama a <code>establecer_color()</code>. Tocá <b>Mandar colores</b> y mirá en qué parte del camino se rompe.</p>' + fixChips()); }
+}
+$('#mIdeal').addEventListener('click', () => setMode('ideal'));
+$('#mRepo').addEventListener('click', () => setMode('repo'));
+
+/* ---------- arranque ---------- */
+function start(data) {
+  if (data && data.stars) save = Object.assign(save, data);
+  setMode('ideal'); syncPhone(); show('home');
+}
+try { window.claude && window.claude.hot && window.claude.hot.snapshot && window.claude.hot.snapshot(() => save); } catch (e) {}
+if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(start); else start((window.claude && window.claude.hot && window.claude.hot.data) || {});
+}
+</script>
+</body>
+</html>
