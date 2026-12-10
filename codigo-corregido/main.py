@@ -1,8 +1,5 @@
 import time
-try:
-    import asyncio
-except ImportError:
-    import uasyncio as asyncio  # versiones viejas de MicroPython
+import asyncio    
 from microdot import Microdot, send_file
 from machine import Pin, PWM
 
@@ -75,10 +72,10 @@ async def update(request):
     return "OK", 200, {"Content-Type": "text/plain"}
 
 async def ciclo():
-    establecer_color(colores[indice])  # prende el LED con el primer color
+    establecer_color(colores[indice])
     while True:
         actualizar_ciclo()
-        await asyncio.sleep_ms(50)  # deja que el servidor atienda pedidos
+        await asyncio.sleep_ms(50)
 
 async def main():
     asyncio.create_task(ciclo())
