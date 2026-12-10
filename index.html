@@ -105,6 +105,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blu);outline-of
 .ex span{font-size:14px;font-weight:600}
 .ex.b1{background:#ff8a80}.ex.b2{background:#ffd23f}.ex.b3{background:#9ec5ff}
 .sec h2{font-size:26px}
+.coreband{background:var(--yel2)}
+.corelist{display:grid;gap:10px;margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+.cb{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;background:var(--bg);border:2px solid #f2b705;border-radius:16px;padding:12px 14px;min-height:64px}
+.cbn{width:38px;height:38px;border-radius:50%;background:#151a26;color:#ffd23f;display:grid;place-items:center;font:600 18px Fredoka,sans-serif}
+.cb b{display:block;font-size:16px}
+.cb small{display:block;color:var(--soft);font-size:13px}
+.cb em{font-style:normal;font-size:13px;font-weight:800;color:var(--soft);white-space:nowrap}
+.cb.done{border-color:var(--grn)}
+.cb.done em{color:var(--grn)}
 .foot{color:var(--soft);font-size:14px;border-top:1px solid var(--line)}
 </style>
 <header class="top"><div class="band">
@@ -165,6 +174,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blu);outline-of
   </div>
   <div class="status" id="simStatus" aria-live="polite"></div>
 </div>
+
+<div class="coreband"><div class="band sec">
+  <h2>Sí o sí para el parcial</h2>
+  <p class="small">Las 4 partes más importantes del proyecto. Cada una tiene 5 partes: leer línea por línea, completar el código, ordenar las líneas, ¿qué pasa si...? y explicarlo vos. Lo que fallás vuelve al final hasta que lo aciertes. Queda <b>Dominado</b> cuando la hacés sin errores.</p>
+  <div id="coreList" class="corelist"></div>
+</div></div>
 
 <div class="band sec">
   <h2>Niveles: el código paso a paso</h2>
@@ -273,6 +288,21 @@ p code,li code,.say code,h3 code,.opt code{background:color-mix(in srgb,var(--in
 .path li.bad{color:var(--red)}
 .path li.skip{opacity:.55;text-decoration:line-through}
 .reqs{display:flex;gap:8px;flex-wrap:wrap}
+.must{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;background:#151a26;color:#fff;border-radius:14px;padding:12px 14px}
+.must b{color:#ffd23f;font:600 17px Fredoka,sans-serif}
+.must span{grid-column:1;font-size:14px}
+.must .btn{grid-row:1/3;grid-column:2;background:#ffd23f;color:#151a26;border:0}
+.blank{background:#ffd23f;color:#151a26;padding:0 6px;border-radius:4px;font-weight:700}
+.blank.ok{background:#4fd895}
+.built{background:var(--code);border-radius:14px;padding:8px 0;min-height:56px;overflow-x:auto}
+.built p{margin:8px 14px;color:#8a91a5;font-size:14px}
+.pool{display:grid;gap:8px}
+.pl{display:block;width:100%;border:2px solid #353a48;background:var(--code);color:#e9ecf2;border-radius:12px;padding:10px 12px;text-align:left;font:13.5px/1.5 "JetBrains Mono",monospace;white-space:pre;overflow-x:auto;min-height:44px;tab-size:2}
+.pl.miss{border-color:#ff6b62;animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.chips2{display:flex;gap:6px;flex-wrap:wrap}
+.chips2 span{font-size:13px;font-weight:800;border-radius:999px;padding:3px 10px;background:var(--card);border:1px solid var(--line)}
+.chips2 span.on{background:#ffd23f;color:#151a26;border-color:#ffd23f}
 .reqs button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;font:600 13px "JetBrains Mono",monospace;min-height:44px}
 .quiz h3{font-size:22px;margin:6px 0 12px}
 .qn{margin:0;color:var(--soft);font-weight:700;font-size:14px}
@@ -298,6 +328,13 @@ p code,li code,.say code,h3 code,.opt code{background:color-mix(in srgb,var(--in
 <div class="bar"><div class="in"><button class="back" data-go="home">← Mapa</button><h2 id="lvTitle"></h2><div id="lvProg" class="prog"></div></div></div>
 <div id="lvBody" class="band body"></div>
 <div class="band nav" id="lvNav"></div>
+</section>
+
+<!-- ============ SÍ O SÍ ============ -->
+<section id="core" class="view" hidden>
+<div class="bar"><div class="in"><button class="back" data-go="home">← Mapa</button><h2 id="coTitle"></h2><div class="prog" id="coProg"></div></div></div>
+<div id="coBody" class="band body"></div>
+<div class="band nav" id="coNav"></div>
 </section>
 
 <!-- ============ BUGS ============ -->
@@ -505,15 +542,106 @@ const ORAL = [
  {q:'¿Para qué usás asyncio?', a:'Para que el servidor web y el ciclo del LED funcionen a la vez. ciclo() es una tarea creada con create_task, y en cada vuelta hace await asyncio.sleep_ms(50), que le cede el turno al servidor. Es concurrencia cooperativa en un solo hilo.'},
  {q:'¿Qué pasa si sacás el await de ciclo()?', a:'El while True nunca le devolvería el control al event loop: el LED seguiría cambiando, pero el servidor no atendería ningún pedido y la página no cargaría.'},
  {q:'¿Por qué no usaste time.sleep(2) para el ciclo?', a:'Porque sleep bloquea la placa y no podría atender pedidos web. Con ticks_ms y ticks_diff pregunto si pasaron 2 segundos sin frenar nada, y ticks_diff maneja el desborde del contador.'},
- {q:'¿Qué hace la ruta /update?', a:'Acepta solo POST. Lee el cuerpo con request.json, guarda color1, color2 y color3 en las posiciones 0, 1 y 2 de la lista colores y responde OK con código 200. No necesita global porque modifica la lista, no la reasigna.'},
- {q:'¿Qué problemas tuvieron y cómo los resolvieron?', a:'El servidor buscaba index.html y el archivo se llamaba page.html; el HTML pedía scripts.js y la ruta era script.js; faltaba declarar BASE_URL (hoy el fetch va directo a "/update"); /update no aceptaba POST ni guardaba los colores; y actualizar_ciclo nunca se ejecutaba porque app.run bloqueaba. Renombramos los archivos, arreglamos la URL del fetch, agregamos methods POST y request.json, y reemplazamos app.run por asyncio con una tarea para el ciclo.'},
- {q:'¿Cómo sabe la página si el ESP32 está conectado?', a:'Cuando mando los colores, si la placa contesta OK, mostrarConexion(true) agrega la clase conectado al cartel y el CSS pone el punto verde. Si el fetch falla, el catch llama a mostrarConexion(false): se quita la clase y vuelve a rojo. Como el cartel tiene aria-live, los lectores de pantalla anuncian el cambio.'},
- {q:'¿Qué mejorarías?', a:'Ponerle tiempo límite a la conexión WiFi, usar osdebug(None), borrar aplicarColoresEnInputs que no se usa, revisar la conexión apenas abre la página, aplicar el color apenas llega y validar en el servidor los colores que llegan.'}
+  {q:'¿Qué problemas tuvieron y cómo los resolvieron?', a:'El servidor buscaba index.html y el archivo se llamaba page.html; el HTML pedía scripts.js y la ruta era script.js; faltaba declarar BASE_URL (hoy el fetch va directo a "/update"); /update no aceptaba POST ni guardaba los colores; y actualizar_ciclo nunca se ejecutaba porque app.run bloqueaba. Renombramos los archivos, arreglamos la URL del fetch, agregamos methods POST y request.json, y reemplazamos app.run por asyncio con una tarea para el ciclo.'},
+  {q:'¿Qué mejorarías?', a:'Ponerle tiempo límite a la conexión WiFi, usar osdebug(None), borrar aplicarColoresEnInputs que no se usa, revisar la conexión apenas abre la página, aplicar el color apenas llega y validar en el servidor los colores que llegan.'}
 ];
 
+/* ---------- sí o sí ---------- */
+const CORE = [
+{id:'update', t:'La ventanilla /update', f:'main.py', a:62, b:72,
+ lines:[
+  {l:[62,62], kid:'El <b>cartelito</b> de la receta: "esta receta atiende la dirección <code>/update</code>, y solo pedidos <b>POST</b>". POST es para <i>mandar</i> cosas, como los colores.', pro:'Decorador de ruta. <code>methods=["POST"]</code> restringe el método HTTP: un GET a /update daría 405.'},
+  {l:[63,63], kid:'Empieza la receta <code>update</code>. Es <code>async</code> porque el mozo trabaja por turnos. <code>request</code> es el <b>pedido</b> que llegó del celular.', pro:'Corrutina manejadora de la ruta; Microdot le pasa el objeto <code>request</code>.'},
+  {l:[64,65], kid:'Notas viejas con <code>#</code>: Python las saltea. Quedaron de una idea anterior.', pro:'Comentarios: código desactivado que leía parámetros de la query string con <code>request.args</code>.'},
+  {l:[67,67], kid:'Abre el <b>paquete JSON</b> que mandó el celu y lo guarda en <code>datos</code>. Queda como un diccionario: <code>datos["color1"]</code> es el primer color.', pro:'<code>request.json</code> convierte el cuerpo JSON de la petición en un diccionario de Python.'},
+  {l:[68,70], kid:'Pone cada color en su <b>cajita</b> de la lista: <code>color1</code> en la cajita 0, <code>color2</code> en la 1 y <code>color3</code> en la 2. Desde ahora el ciclo usa los colores nuevos.', pro:'Asigno por índice en la lista global <code>colores</code>. No necesito <code>global</code> porque modifico elementos de la lista, no la reasigno.'},
+  {l:[72,72], kid:'Contesta <b>"OK"</b> con el número <b>200</b> (todo bien) y avisa que la respuesta es texto. Así el celu sabe que llegó.', pro:'Devuelvo una tupla (cuerpo, código de estado, headers): <code>200 OK</code> con <code>Content-Type: text/plain</code>. En el JS, <code>respuesta.ok</code> queda en true.'}
+ ],
+ fill:[
+  {code:'@app.route("/update", methods=[___])', o:['"POST"','"GET"','"PUT"'], e:'El JS manda los colores con POST. Sin esto, la ruta solo acepta GET y responde 405.'},
+  {code:'datos = request.___', o:['json','args','text'], e:'request.json convierte el paquete JSON en un diccionario.'},
+  {code:'colores[___] = datos["color1"]', o:['0','1','3'], e:'Las listas empiezan a contar desde 0: color1 va en la cajita 0.'},
+  {code:'return "OK", ___, {"Content-Type": "text/plain"}', o:['200','404','80'], e:'200 es el código HTTP de "todo bien". 404 es "no encontrado" y 80 es el puerto.'}
+ ],
+ order:[[62],[63],[67],[68,69,70],[72]],
+ what:[
+  {q:'¿Qué pasa si sacás <code>methods=["POST"]</code>?', o:['La ruta solo acepta GET y el POST del JS da 405','Acepta cualquier pedido','No cambia nada'], e:'Por defecto, una ruta de Microdot solo acepta GET.'},
+  {q:'¿Por qué <code>update</code> no necesita <code>global</code> para cambiar <code>colores</code>?', o:['Porque cambia elementos de la lista, no la lista entera','Porque la función es async','Porque colores es un texto'], e:'colores[0] = ... modifica la lista. colores = [...] sí necesitaría global.'},
+  {q:'Llega un POST con los colores nuevos. ¿El LED cambia en ese mismo instante?', o:['No: update solo los guarda; el ciclo los pinta en el próximo cambio','Sí, update prende el LED','No, hay que reiniciar la placa'], e:'update no llama a establecer_color: eso lo hace actualizar_ciclo cada 2 segundos.'}
+ ],
+ say:{q:'Explicá la ruta /update.', a:'Es la ruta que recibe los colores. Solo acepta POST. Con request.json leo el paquete JSON, que queda como diccionario, y guardo color1, color2 y color3 en las posiciones 0, 1 y 2 de la lista colores. Respondo OK con código 200. No uso global porque modifico la lista, no la reasigno. El LED toma los colores nuevos en el próximo cambio del ciclo.'}
+},
+{id:'ciclo', t:'La tarea del LED: ciclo()', f:'main.py', a:74, b:78,
+ lines:[
+  {l:[74,74], kid:'Empieza la <b>tarea del LED</b>. <code>async def</code> es una receta que puede hacer una pausa y pasarle el turno a otra.', pro:'Defino la corrutina <code>ciclo</code>.'},
+  {l:[75,75], kid:'Apenas arranca, prende el LED con el color donde está el índice: el 0, azul. Sin esta línea, el LED empezaría apagado.', pro:'Aplico el color inicial con <code>establecer_color(colores[indice])</code>.'},
+  {l:[76,76], kid:'<code>while True</code> quiere decir <b>para siempre</b>: lo que está adentro se repite sin fin, mientras la placa esté prendida.', pro:'Bucle infinito: la tarea no termina nunca.'},
+  {l:[77,77], kid:'Pregunta: "¿pasaron 2 segundos?". Si pasaron, cambia al color siguiente. Si no, no hace nada y sigue.', pro:'<code>actualizar_ciclo()</code> compara con <code>ticks_diff</code> y, si se cumplió el tiempo, avanza el índice y aplica el color.'},
+  {l:[78,78], kid:'Duerme <b>50 milisegundos</b> y le pasa el turno al mozo (el servidor). <b>¡Sin esta línea el mozo nunca atiende y la página no carga!</b>', pro:'<code>await asyncio.sleep_ms(50)</code> suspende la corrutina y le devuelve el control al event loop, que atiende al servidor. Es concurrencia cooperativa.'}
+ ],
+ fill:[
+  {code:'async def ___():', o:['ciclo','main','update'], e:'ciclo es la tarea del LED.'},
+  {code:'establecer_color(colores[___])', o:['indice','datos','ciclo'], e:'indice dice en qué color vamos: arranca en 0.'},
+  {code:'while ___:', o:['True','False','ciclo'], e:'while True repite para siempre.'},
+  {code:'___ asyncio.sleep_ms(50)', o:['await','async','return'], e:'await pausa la tarea y cede el turno. async se usa para definir, no para esperar.'},
+  {code:'await asyncio.___(50)', o:['sleep_ms','run','create_task'], e:'sleep_ms(50) espera 50 milisegundos sin frenar a las demás tareas.'}
+ ],
+ order:[[74],[75],[76],[77],[78]],
+ what:[
+  {q:'¿Qué pasa si sacás el <code>await</code> de <code>ciclo()</code>?', o:['El servidor nunca tiene turno: la página no carga','El LED deja de cambiar','No pasa nada'], e:'Sin await, el while True se queda con el procesador para siempre.'},
+  {q:'¿Cada cuánto se llama <code>actualizar_ciclo()</code>?', o:['Cada 50 ms, y recién cada 2 s cambia el color','Cada 2 segundos','Una sola vez'], e:'Se pregunta unas 20 veces por segundo; solo cada 2 s la respuesta es sí.'},
+  {q:'¿Qué pasa si sacás <code>establecer_color(colores[indice])</code>?', o:['El LED arranca apagado y prende recién a los 2 s','El LED no prende nunca','La página no carga'], e:'Esa línea solo pone el primer color. Después actualizar_ciclo sigue cambiándolo.'}
+ ],
+ say:{q:'Explicá ciclo().', a:'Es la tarea del LED. Primero prende el LED con el color del índice actual. Después, en un bucle infinito, llama a actualizar_ciclo(), que cambia de color si pasaron 2 segundos, y hace await asyncio.sleep_ms(50), que pausa la tarea 50 ms y le cede el turno al servidor. Sin ese await, el servidor nunca atendería y la página no cargaría.'}
+},
+{id:'main', t:'La directora: main() y asyncio.run', f:'main.py', a:80, b:84,
+ lines:[
+  {l:[80,80], kid:'Empieza la <b>directora</b>, <code>main</code>: la que organiza todo.', pro:'Defino la corrutina principal <code>main</code>.'},
+  {l:[81,81], kid:'Anota la tarea del LED en la lista de cosas para hacer. Desde ahora el LED corre <b>por turnos</b>, en segundo plano.', pro:'<code>asyncio.create_task(ciclo())</code> agenda la corrutina en el event loop sin esperar a que termine.'},
+  {l:[82,82], kid:'Abre el restaurante en la <b>puerta 80</b> y se queda atendiendo <b>para siempre</b>. Por eso la tarea del LED tiene que anotarse <b>antes</b>.', pro:'<code>await app.start_server(port=80)</code> corre el servidor HTTP en el mismo event loop; no termina nunca.'},
+  {l:[84,84], kid:'El <b>botón de encendido</b>: arranca a la directora, y ella arranca al LED y al mozo.', pro:'<code>asyncio.run(main())</code> crea el event loop y ejecuta main.'}
+ ],
+ fill:[
+  {code:'asyncio.___(ciclo())', o:['create_task','run','sleep_ms'], e:'create_task pone a correr ciclo por turnos, sin esperar a que termine.'},
+  {code:'await app.___(port=80)', o:['start_server','run','route'], e:'start_server arranca el servidor dentro de nuestro event loop. app.run era el que bloqueaba.'},
+  {code:'await app.start_server(port=___)', o:['80','200','50'], e:'80 es el puerto por defecto de HTTP.'},
+  {code:'asyncio.___(main())', o:['run','create_task','start_server'], e:'asyncio.run arranca todo.'}
+ ],
+ order:[[80],[81],[82],[84]],
+ what:[
+  {q:'¿Qué pasa si sacás <code>asyncio.create_task(ciclo())</code>?', o:['La página anda, pero el LED no prende ni cambia','La página no carga','No pasa nada'], e:'Nadie ejecutaría ciclo().'},
+  {q:'¿Por qué <code>create_task</code> va antes de <code>start_server</code>?', o:['Porque start_server no termina nunca: lo de abajo no se ejecutaría','Porque va en orden alfabético','Da lo mismo el orden'], e:'Un await que nunca termina deja afuera todo lo que venga después.'},
+  {q:'¿Asyncio hace que el ESP32 haga dos cosas en paralelo real?', o:['No: se turnan muy rápido en un solo hilo','Sí, usa dos procesadores','Sí, crea dos placas virtuales'], e:'Es concurrencia cooperativa: cada tarea cede el turno con await.'}
+ ],
+ say:{q:'Explicá main() y asyncio.run.', a:'asyncio.run(main()) arranca el event loop y ejecuta main. main crea la tarea ciclo con create_task, que corre por turnos en segundo plano, y después espera al servidor con await app.start_server(port=80), que no termina nunca. Por eso create_task tiene que ir antes. No es paralelismo real: las dos tareas se turnan en un solo hilo.'}
+},
+{id:'cartel', t:'El cartel: mostrarConexion()', f:'script.js', a:7, b:13,
+ lines:[
+  {l:[7,7], kid:'Busca la <b>caja del cartel</b> de arriba por su id y la guarda con el nombre <code>estado</code>.', pro:'<code>document.querySelector("#connection-status")</code> devuelve el elemento con ese id.'},
+  {l:[8,8], kid:'Busca el <b>texto</b> del cartel y lo guarda con el nombre <code>etiqueta</code>.', pro:'Referencia a <code>#connection-label</code>, el span con el texto.'},
+  {l:[10,10], kid:'La receta <code>mostrarConexion</code> recibe un <b>sí o un no</b>: <code>conectado</code> vale <code>true</code> o <code>false</code>.', pro:'Función con un parámetro booleano.'},
+  {l:[11,11], kid:'Si es <code>true</code>, le <b>pone</b> la clase <code>conectado</code> y el CSS pinta el punto verde. Si es <code>false</code>, se la <b>saca</b> y vuelve el rojo.', pro:'<code>classList.toggle("conectado", conectado)</code> agrega la clase si el segundo argumento es true y la quita si es false.'},
+  {l:[12,12], kid:'Escribe el texto: si <code>conectado</code> es true, "ESP32 conectado"; si no, "ESP32 desconectado". El <code>? :</code> es un "si... si no..." cortito.', pro:'Operador ternario <code>condición ? valorSi : valorNo</code> asignado a <code>textContent</code>.'},
+  {l:[13,13], kid:'Cierra la receta.', pro:'Fin de la función.'}
+ ],
+ fill:[
+  {code:'const estado = document.querySelector("#___");', o:['connection-status','connection-label','color-1'], e:'connection-status es la caja; connection-label es el texto.'},
+  {code:'estado.classList.___("conectado", conectado);', o:['toggle','add','remove'], e:'toggle con true agrega y con false quita. add o remove solo harían una de las dos cosas.'},
+  {code:'etiqueta.___ = conectado ? "ESP32 conectado" : "ESP32 desconectado";', o:['textContent','classList','value'], e:'textContent cambia el texto que se ve.'},
+  {code:'conectado ___ "ESP32 conectado" : "ESP32 desconectado"', o:['?','&&','='], e:'El ternario es condición ? si : no.'}
+ ],
+ order:[[7,8],[10],[11,12],[13]],
+ what:[
+  {q:'¿Qué muestra <code>mostrarConexion(false)</code>?', o:['Punto rojo y "ESP32 desconectado"','Punto verde y "ESP32 conectado"','Nada, borra el cartel'], e:'Quita la clase conectado y escribe desconectado.'},
+  {q:'¿Quién llama a <code>mostrarConexion(true)</code>?', o:['enviarColores, cuando la placa contesta OK','El CSS','main.py'], e:'Con mostrarConexion(respuesta.ok); y el catch llama con false.'},
+  {q:'Si en vez de <code>toggle</code> pusieras <code>add</code>, ¿qué pasaría?', o:['El cartel se pondría verde y ya no volvería a rojo','Funcionaría igual','No se pondría nunca verde'], e:'add siempre agrega: nunca quitaría la clase conectado.'}
+ ],
+ say:{q:'Explicá mostrarConexion().', a:'Primero guardo la caja del cartel y su texto con querySelector. La función recibe true o false: classList.toggle agrega o quita la clase conectado, que el CSS pinta de verde, y con el operador ternario escribo "ESP32 conectado" o "ESP32 desconectado". La llama enviarColores: con respuesta.ok cuando la placa contesta, y con false en el catch si el fetch falla.'}
+}
+];
 /* ---------- guardado ---------- */
 const KEY = 'misionLed.v1';
-let save = {stars:{}, bugs:0, exam:0};
+let save = {stars:{}, bugs:0, exam:0, core:{}};
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.stars) save = Object.assign(save, s); } catch (e) {}
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
 
@@ -522,7 +650,7 @@ function show(v) {
   stopWidget();
   for (const s of document.querySelectorAll('.view')) s.hidden = s.id !== v;
   window.scrollTo(0, 0);
-  if (v === 'home') renderLevels();
+  if (v === 'home') { renderLevels(); renderCoreHome(); }
 }
 document.addEventListener('click', ev => {
   const g = ev.target.closest('[data-go]');
@@ -532,8 +660,10 @@ document.addEventListener('click', ev => {
 });
 
 function codeBlock(parts, click) {
-  return parts.map(([f, a, b]) => {
-    const N = LN[f].length, from = click ? a : Math.max(1, a - 2), to = click ? b : Math.min(N, b + 2);
+  return parts.map(([f, a, b, ma, mb]) => {
+    const exact = ma !== undefined;
+    const N = LN[f].length, from = click || exact ? a : Math.max(1, a - 2), to = click || exact ? b : Math.min(N, b + 2);
+    if (exact) { a = ma; b = mb; }
     let rows = '';
     for (let k = from; k <= to; k++) {
       const t = LN[f][k - 1] || '', h = hl(t, LANG(f)) || ' ';
@@ -571,6 +701,7 @@ function renderStep() {
   const L = cur.L, S = L.steps[cur.step], n = L.steps.length;
   progBar($('#lvProg'), n + 1, cur.step);
   $('#lvBody').innerHTML = codeBlock([[S.f, S.l[0], S.l[1]]]) +
+    (() => { const ci = CORE.findIndex(C => C.f === S.f && S.l[0] <= C.b && S.l[1] >= C.a); return ci < 0 ? '' : '<div class="must"><b>Sí o sí para el parcial</b><span>Esta parte la tenés que saber de memoria.</span><button class="btn" data-core="' + ci + '">Entrenarla</button></div>'; })() +
     '<div class="say"><svg aria-hidden="true"><use href="#chispa"/></svg><p>' + S.kid + '</p></div>' +
     '<div class="profe"><b>Para decir en el parcial</b><p>' + S.pro + '</p></div>' +
     (S.ojo ? '<div class="ojo"><b>Ojo</b><p>' + S.ojo + '</p></div>' : '') +
@@ -815,7 +946,8 @@ function stopTimer() { clearInterval(timerId); timerId = 0; }
 function startExam() {
   stopTimer();
   const bank = LEVELS.flatMap(L => L.quiz).concat(EXTRA);
-  ex = {qs: shuffle(bank).slice(0, 12).map(q => Object.assign({}, q, {_o: shuffle(q.o), _done: false})), i: 0, ok: 0, miss: []};
+  const coreQ = CORE.flatMap(C => C.fill.map(F => ({q: 'Completá: <code>' + esc(F.code) + '</code>', o: F.o.map(x => '<code>' + esc(x) + '</code>'), e: F.e})).concat(C.what));
+  ex = {qs: shuffle(shuffle(coreQ).slice(0, 4).concat(shuffle(bank).slice(0, 8))).map(q => Object.assign({}, q, {_o: shuffle(q.o), _done: false})), i: 0, ok: 0, miss: []};
   show('exam'); renderExam();
 }
 function renderExam() {
@@ -854,7 +986,7 @@ function endExam() {
 
 /* ---------- defensa oral ---------- */
 let orl = null;
-function startOral(only) { stopTimer(); orl = {list: only || shuffle(ORAL), i: 0, open: false, bad: []}; show('oral'); renderOral(); }
+function startOral(only) { stopTimer(); orl = {list: only || shuffle(ORAL.concat(CORE.map(C => C.say))), i: 0, open: false, bad: []}; show('oral'); renderOral(); }
 function renderOral() {
   const C = orl.list[orl.i];
   progBar($('#orProg'), orl.list.length, orl.i);
@@ -877,6 +1009,112 @@ $('#orBody').addEventListener('click', ev => {
   if (id === 'orep') startOral(orl.bad.slice());
   if (id === 'oall') startOral();
 });
+
+/* ---------- sí o sí ---------- */
+const PH = ['read', 'fill', 'order', 'what', 'say'];
+const PHN = {read: 'Leer línea por línea', fill: 'Completá el código', order: 'Ordená las líneas', what: '¿Qué pasa si...?', say: 'Explicalo vos'};
+let co = null;
+function renderCoreHome() {
+  $('#coreList').innerHTML = CORE.map((C, i) => {
+    const s = (save.core || {})[C.id] || 0;
+    return '<button class="cb' + (s === 2 ? ' done' : '') + '" data-core="' + i + '"><span class="cbn">' + (s === 2 ? '★' : i + 1) + '</span><span><b>' + C.t + '</b><small>' + C.f + ' · líneas ' + C.a + ' a ' + C.b + '</small></span><em>' + (s === 2 ? 'Dominado' : s === 1 ? 'Falta sin errores' : 'Sin hacer') + '</em></button>';
+  }).join('');
+}
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-core]'); if (b) openCore(+b.dataset.core); });
+const fresh = q => Object.assign({}, q, {_o: shuffle(q.o), _done: false});
+function openCore(i) {
+  stopTimer();
+  co = {i, C: CORE[i], phase: 'read', k: 0, err: 0, miss: false, queue: [], cur: null};
+  $('#coTitle').textContent = 'Sí o sí: ' + co.C.t;
+  show('core'); renderCore();
+}
+function setPhase(p) {
+  co.phase = p; co.k = 0;
+  if (p === 'fill') { co.queue = shuffle(co.C.fill).map(fresh); co.cur = co.queue.shift(); }
+  if (p === 'what') { co.queue = shuffle(co.C.what).map(fresh); co.cur = co.queue.shift(); }
+  if (p === 'order') { co.pool = shuffle(co.C.order.flat()); co.placed = []; co.slot = 0; co.left = co.C.order[0].slice(); }
+  if (p === 'say') co.open = false;
+  renderCore(); window.scrollTo(0, 0);
+}
+function nextPhase() { const p = PH.indexOf(co.phase); if (p < PH.length - 1) setPhase(PH[p + 1]); else finishCore(); }
+function renderCore() {
+  const C = co.C, ph = co.phase, p = PH.indexOf(ph);
+  $('#coProg').innerHTML = PH.map((x, k) => '<i class="' + (k <= p ? 'on' : '') + '"></i>').join('');
+  let h = '<div class="chips2">' + PH.map((x, k) => '<span class="' + (k === p ? 'on' : '') + '">' + (k + 1) + '. ' + PHN[x] + '</span>').join('') + '</div>';
+  let nav = '';
+  if (ph === 'read') {
+    const L = C.lines[co.k];
+    h += codeBlock([[C.f, C.a, C.b, L.l[0], L.l[1]]]) +
+      '<div class="say"><svg aria-hidden="true"><use href="#chispa"/></svg><p>' + L.kid + '</p></div>' +
+      '<div class="profe"><b>Para decir en el parcial</b><p>' + L.pro + '</p></div>';
+    nav = '<button class="btn" id="cprev"' + (co.k ? '' : ' disabled') + '>Anterior</button><span class="small" style="align-self:center">Línea ' + (co.k + 1) + ' de ' + C.lines.length + '</span><button class="btn main" id="cnext">' + (co.k === C.lines.length - 1 ? 'A completar el código' : 'Siguiente línea') + '</button>';
+  } else if (ph === 'fill' || ph === 'what') {
+    const Q = co.cur, left = co.queue.length;
+    const head = ph === 'fill'
+      ? '<h3>¿Qué va en el espacio amarillo?</h3><figure class="code"><figcaption>' + C.f + '</figcaption><div class="rows"><div class="ln on"><span class="no"></span><code id="fillc">' + esc(Q.code).replace('___', '<span class="blank" id="blank">___</span>') + '</code></div></div></figure>'
+      : '<h3>' + Q.q + '</h3>';
+    h += '<div class="quiz">' + (Q._again ? '<p class="qn">Otra vez: esta la habías fallado</p>' : '<p class="qn">Quedan ' + (left + 1) + '</p>') + head + '<div class="opts">' +
+      Q._o.map((o, k) => '<button class="opt" data-k="' + k + '">' + (ph === 'fill' ? '<code>' + esc(o) + '</code>' : o) + '</button>').join('') + '</div><div id="fb"></div></div>';
+  } else if (ph === 'order') {
+    const built = co.placed.length ? co.placed.map(n => '<div class="ln on"><span class="no">' + n + '</span><code>' + (hl(LN[C.f][n - 1], LANG(C.f)) || ' ') + '</code></div>').join('') : '<p>Tu código va a aparecer acá.</p>';
+    h += '<h3>Tocá las líneas en el orden en que van en ' + C.f + '</h3><div class="built rows">' + built + '</div>' +
+      (co.pool.length ? '<div class="pool">' + co.pool.map(n => '<button class="pl" data-n="' + n + '">' + (hl(LN[C.f][n - 1], LANG(C.f)) || ' ') + '</button>').join('') + '</div>' : '') + '<div id="fb"></div>';
+    if (!co.pool.length) nav = '<button class="btn main" id="cnextp">Siguiente parte</button>';
+  } else if (ph === 'say') {
+    h += '<div class="card"><p class="qn">El profe te dice:</p><h3>' + C.say.q + '</h3>' +
+      (co.open ? '<div class="ans">' + C.say.a + '</div>' : '<p class="small">Decilo en voz alta, con tus palabras y sin mirar el código. Después compará con la respuesta modelo.</p>') + '</div>';
+    nav = co.open ? '<button class="btn" id="cbad">Me faltó algo</button><button class="btn main" id="cgood">Lo dije bien</button>' : '<button class="btn main" id="cshow">Mostrar respuesta</button>';
+  }
+  $('#coBody').innerHTML = h; $('#coNav').innerHTML = nav;
+}
+$('#coBody').addEventListener('click', ev => {
+  if (!co) return;
+  const o = ev.target.closest('.opt');
+  if (o && (co.phase === 'fill' || co.phase === 'what')) {
+    const Q = co.cur; if (Q._done) return; Q._done = true;
+    const good = Q._o[+o.dataset.k] === Q.o[0];
+    for (const b of $('#coBody').querySelectorAll('.opt')) { if (Q._o[+b.dataset.k] === Q.o[0]) b.classList.add('right'); b.disabled = true; }
+    if (co.phase === 'fill') { const bl = $('#blank'); bl.textContent = Q.o[0]; bl.classList.add('ok'); }
+    if (!good) { o.classList.add('wrong'); co.err++; co.queue.push(Object.assign(fresh(Q), {_again: true})); }
+    $('#fb').innerHTML = '<div class="fb ' + (good ? 'r' : 'w') + '"><b>' + (good ? '¡Bien!' : 'Casi.') + '</b> ' + Q.e + (good ? '' : ' Te la vuelvo a preguntar al final.') + '</div>';
+    $('#coNav').innerHTML = '<button class="btn main" id="cq">' + (co.queue.length ? 'Siguiente' : 'Siguiente parte') + '</button>';
+    return;
+  }
+  const pl = ev.target.closest('.pl');
+  if (pl && co.phase === 'order') {
+    const n = +pl.dataset.n;
+    if (co.left.includes(n)) {
+      co.placed.push(n); co.pool = co.pool.filter(x => x !== n); co.left = co.left.filter(x => x !== n);
+      if (!co.left.length && co.slot < co.C.order.length - 1) { co.slot++; co.left = co.C.order[co.slot].slice(); }
+      renderCore();
+      if (!co.pool.length) $('#fb').innerHTML = '<div class="fb r"><b>¡Bien!</b> Las líneas quedaron en orden.</div>';
+    } else {
+      co.err++; pl.classList.remove('miss'); void pl.offsetWidth; pl.classList.add('miss');
+      $('#fb').innerHTML = '<div class="fb w"><b>Esa todavía no.</b> ¿Qué tiene que pasar antes? Mirá la última línea que pusiste.</div>';
+    }
+  }
+});
+$('#coNav').addEventListener('click', ev => {
+  if (!co) return;
+  const id = ev.target.id;
+  if (id === 'cprev' && co.k > 0) { co.k--; renderCore(); }
+  else if (id === 'cnext') { if (co.k < co.C.lines.length - 1) { co.k++; renderCore(); } else nextPhase(); }
+  else if (id === 'cq') { if (co.queue.length) { co.cur = co.queue.shift(); renderCore(); } else nextPhase(); }
+  else if (id === 'cnextp') nextPhase();
+  else if (id === 'cshow') { co.open = true; renderCore(); }
+  else if (id === 'cgood' || id === 'cbad') { if (id === 'cbad') co.miss = true; finishCore(); }
+  else if (id === 'cagain') openCore(co.i);
+  else if (id === 'cnextb') openCore(co.i + 1);
+});
+function finishCore() {
+  const s = co.err === 0 && !co.miss ? 2 : 1, id = co.C.id;
+  save.core = save.core || {}; save.core[id] = Math.max(save.core[id] || 0, s); persist();
+  $('#coProg').innerHTML = PH.map(() => '<i class="on"></i>').join('');
+  const msg = s === 2 ? '¡Dominado! Esta parte ya la sabés sí o sí.' : 'Completado con ' + co.err + (co.err === 1 ? ' error' : ' errores') + (co.miss ? ' y algo para repasar en la explicación' : '') + '. Repetilo hasta hacerlo sin errores: recién ahí queda Dominado.';
+  $('#coBody').innerHTML = '<div class="res"><div class="big">' + (s === 2 ? '★' : '☆') + '</div><h3>' + msg + '</h3><p class="small">' + co.C.t + ' · ' + co.C.f + ' líneas ' + co.C.a + ' a ' + co.C.b + '</p></div>';
+  const last = co.i === CORE.length - 1;
+  $('#coNav').innerHTML = '<button class="btn" id="cagain">Repetir</button>' + (last ? '<button class="btn main" data-go="home">Mapa</button>' : '<button class="btn main" id="cnextb">Siguiente parte: ' + CORE[co.i + 1].t + '</button>');
+}
 
 /* ---------- simulador de la protoboard ---------- */
 const FAILS = [
